@@ -2,7 +2,10 @@
   "name": "crafter",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
@@ -13,7 +16,9 @@
   "devDependencies": {
     "turbo": "^2.5.0",
     "typescript": "^5.9.0",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@crafter/config": "workspace:*",
+    "eslint": "^9.30.0"
   },
   "packageManager": "bun@1.4.5"
 }
