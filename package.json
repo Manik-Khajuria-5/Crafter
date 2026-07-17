@@ -11,14 +11,18 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "prepare": "lefthook install",
+    "check:loc": "bun scripts/check-loc.ts",
+    "test:scripts": "bun test scripts"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
     "typescript": "^5.9.0",
     "@types/bun": "latest",
     "@crafter/config": "workspace:*",
-    "eslint": "^9.30.0"
+    "eslint": "^9.30.0",
+    "lefthook": "^1.11.0"
   },
   "packageManager": "bun@1.4.5"
 }
