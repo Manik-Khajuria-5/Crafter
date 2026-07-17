@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - if: github.event_name == 'pull_request'
+        run: bun scripts/check-loc.ts --range origin/${{ github.base_ref }}..HEAD
+      - if: github.event_name == 'push'
+        run: bun scripts/check-loc.ts --range ${{ github.event.before }}..${{ github.sha }}
+
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx eslint .
+      - run: bunx tsc -p .
+      - run: bun run typecheck
+      - run: bun run test:scripts
+      - run: bun run test
