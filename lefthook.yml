@@ -1,0 +1,11 @@
+pre-commit:
+  commands:
+    loc:
+      run: bun scripts/check-loc.ts
+    lint:
+      glob: "*.{ts,tsx,js}"
+      run: bunx eslint {staged_files}
+commit-msg:
+  commands:
+    message:
+      run: bun scripts/check-msg.ts {1}
