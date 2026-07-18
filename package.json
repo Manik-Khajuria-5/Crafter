@@ -14,7 +14,9 @@
     "test": "turbo run test",
     "prepare": "lefthook install",
     "check:loc": "bun scripts/check-loc.ts",
-    "test:scripts": "bun test scripts"
+    "test:scripts": "bun test scripts",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
