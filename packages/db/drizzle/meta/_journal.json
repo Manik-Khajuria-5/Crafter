@@ -8,6 +8,13 @@
       "when": 1796870019106,
       "tag": "0000_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796870036620,
+      "tag": "0001_events_snapshots_todos",
+      "breakpoints": true
     }
   ]
 }
