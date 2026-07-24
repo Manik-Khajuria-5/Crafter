@@ -10,6 +10,13 @@ export type ClaudeProviderOptions = {
   fallbacks?: boolean;
 };
 
+export class StreamInterruptedError extends Error {
+  constructor(override readonly cause: unknown) {
+    super(`stream interrupted: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = "StreamInterruptedError";
+  }
+}
+
 export function fromClaudeMessage(message: ClaudeMessage): LLMResponse {
   return {
     model: message.model,
@@ -44,6 +51,27 @@ export class ClaudeProvider implements LLMProvider {
   }
 
   async *stream(request: LLMRequest): AsyncIterable<StreamEvent> {
-    yield { type: "done", response: await this.complete(request) };
+    const params = buildParams(request, { fallbacks: this.fallbacks, eager: true });
+    const stream = this.client.beta.messages.stream(params, { signal: request.signal });
+    const toolIds = new Map<number, string>();
+    try {
+      for await (const event of stream) {
+        if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
+          toolIds.set(event.index, event.content_block.id);
+          yield { type: "tool_use_start", id: event.content_block.id, name: event.content_block.name };
+        } else if (event.type === "content_block_delta") {
+          if (event.delta.type === "text_delta") {
+            yield { type: "text_delta", text: event.delta.text };
+          } else if (event.delta.type === "input_json_delta") {
+            const id = toolIds.get(event.index) ?? "";
+            yield { type: "tool_input_delta", id, partialJson: event.delta.partial_json };
+          }
+        }
+      }
+      yield { type: "done", response: fromClaudeMessage(await stream.finalMessage()) };
+    } catch (error) {
+      if (error instanceof Anthropic.APIError || request.signal?.aborted) throw error;
+      throw new StreamInterruptedError(error);
+    }
   }
 }
