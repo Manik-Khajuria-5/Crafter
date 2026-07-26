@@ -1,0 +1,23 @@
+export type ExecResult = { exitCode: number; stdout: string; stderr: string };
+
+export type ExecOptions = {
+  cwd?: string;
+  timeoutMs?: number;
+  env?: Record<string, string>;
+};
+
+export type FileEntry = { name: string; path: string; type: "file" | "dir" };
+
+export interface Sandbox {
+  readonly id: string;
+  readonly root: string;
+  readFile(path: string): Promise<string>;
+  writeFile(path: string, content: string): Promise<void>;
+  exists(path: string): Promise<boolean>;
+  list(path: string, depth?: number): Promise<FileEntry[]>;
+  remove(path: string): Promise<void>;
+  exec(command: string, options?: ExecOptions): Promise<ExecResult>;
+  hostFor(port: number): string;
+  keepAlive(timeoutMs: number): Promise<void>;
+  kill(): Promise<void>;
+}
