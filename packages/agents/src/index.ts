@@ -8,3 +8,4 @@ export { E2BSandbox, PROJECT_ROOT, type E2BCreateOptions } from "./sandbox/e2b";
 export { FakeSandbox } from "./sandbox/fake";
 export * from "./tools/tool";
 export { listFilesTool, readFileTool, writeFileTool } from "./tools/files";
+export { applyEdits, editFileTool, type Edit } from "./tools/edit";
