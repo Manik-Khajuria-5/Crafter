@@ -10,3 +10,4 @@ export * from "./tools/tool";
 export { listFilesTool, readFileTool, writeFileTool } from "./tools/files";
 export { applyEdits, editFileTool, type Edit } from "./tools/edit";
 export { runCommandTool } from "./tools/command";
+export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/registry";
