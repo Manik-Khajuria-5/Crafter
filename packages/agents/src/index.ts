@@ -9,3 +9,4 @@ export { FakeSandbox } from "./sandbox/fake";
 export * from "./tools/tool";
 export { listFilesTool, readFileTool, writeFileTool } from "./tools/files";
 export { applyEdits, editFileTool, type Edit } from "./tools/edit";
+export { runCommandTool } from "./tools/command";
