@@ -11,3 +11,4 @@ export { listFilesTool, readFileTool, writeFileTool } from "./tools/files";
 export { applyEdits, editFileTool, type Edit } from "./tools/edit";
 export { runCommandTool } from "./tools/command";
 export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/registry";
+export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentLoopStatus, type EventSink } from "./agent/loop";
