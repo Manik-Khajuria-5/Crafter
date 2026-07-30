@@ -84,4 +84,24 @@ describe("runAgentLoop", () => {
     const aborted = setup(new FakeProvider([]), { signal: controller.signal });
     expect(await runAgentLoop("go", aborted.options)).toMatchObject({ status: "aborted", steps: 0 });
   });
+
+  test("reports steps and rounds and stops when the budget runs out", async () => {
+    const steps: number[] = [];
+    const rounds: string[] = [];
+    const provider = new FakeProvider([callTool("t1", "list_files", {}), callTool("t2", "list_files", {}), say("never")]);
+    const { options } = setup(provider, {
+      onStep: ({ step, usage }) => {
+        steps.push(step * 100 + usage.inputTokens);
+      },
+      onRound: (result) => {
+        rounds.push(result.status);
+      },
+      budget: (step) => step <= 2,
+    });
+    const result = await runAgentLoop("go", options);
+    expect(result).toMatchObject({ status: "budget_exhausted", steps: 2 });
+    expect(steps).toEqual([110, 220]);
+    expect(rounds).toEqual(["budget_exhausted"]);
+    expect(provider.requests).toHaveLength(2);
+  });
 });

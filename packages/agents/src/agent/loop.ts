@@ -19,7 +19,18 @@ import type { ToolContext } from "../tools/tool";
 
 export type EventSink = (event: AgentEvent) => void | Promise<void>;
 
-export type AgentLoopOptions = {
+export type StepInfo = { step: number; response: LLMResponse; usage: Usage };
+
+export type BudgetCheck = (step: number) => boolean | Promise<boolean>;
+
+export type AgentHooks = {
+  onEvent?: EventSink;
+  onStep?: (info: StepInfo) => void | Promise<void>;
+  onRound?: (result: AgentLoopResult) => void | Promise<void>;
+  budget?: BudgetCheck;
+};
+
+export type AgentLoopOptions = AgentHooks & {
   llm: LLMProvider;
   model: string;
   maxTokens: number;
@@ -28,11 +39,10 @@ export type AgentLoopOptions = {
   tools: ToolRegistry;
   context: ToolContext;
   maxSteps?: number;
-  onEvent?: EventSink;
   signal?: AbortSignal;
 };
 
-export type AgentLoopStatus = "completed" | "max_steps" | "refused" | "aborted";
+export type AgentLoopStatus = "completed" | "max_steps" | "refused" | "aborted" | "budget_exhausted";
 
 export type AgentLoopResult = {
   status: AgentLoopStatus;
@@ -93,12 +103,18 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
   const maxSteps = options.maxSteps ?? 40;
   let usage = emptyUsage();
   let text = "";
-  const finish = (status: AgentLoopStatus, steps: number): AgentLoopResult => ({ status, text, messages, usage, steps });
+  const finish = async (status: AgentLoopStatus, steps: number): Promise<AgentLoopResult> => {
+    const result: AgentLoopResult = { status, text, messages, usage, steps };
+    await options.onRound?.(result);
+    return result;
+  };
 
   for (let step = 1; step <= maxSteps; step += 1) {
     if (options.signal?.aborted) return finish("aborted", step - 1);
+    if (options.budget && !(await options.budget(step))) return finish("budget_exhausted", step - 1);
     const response = await respond(options, messages, emit);
     usage = addUsage(usage, response.usage);
+    await options.onStep?.({ step, response, usage });
     messages.push({ role: "assistant", content: response.content });
     const stepText = textOf(response.content);
     if (stepText) {

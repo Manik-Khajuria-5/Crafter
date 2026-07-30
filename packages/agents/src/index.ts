@@ -12,5 +12,5 @@ export { applyEdits, editFileTool, type Edit } from "./tools/edit";
 export { runCommandTool } from "./tools/command";
 export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/registry";
 export { CONTEXT_FILE_LIMIT, buildProjectContext, buildSystemPrompt, type ContextExtras, type ProjectContext, type PromptOptions } from "./agent/prompt";
-export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentLoopStatus, type EventSink } from "./agent/loop";
+export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type StepInfo } from "./agent/loop";
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
