@@ -14,3 +14,4 @@ export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/reg
 export { CONTEXT_FILE_LIMIT, buildProjectContext, buildSystemPrompt, type ContextExtras, type ProjectContext, type PromptOptions } from "./agent/prompt";
 export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type StepInfo } from "./agent/loop";
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
+export { DEV_LOG, DEV_PORT, DevServer, DevServerError, type DevServerOptions } from "./preview/dev-server";
