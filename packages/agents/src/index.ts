@@ -15,3 +15,4 @@ export { CONTEXT_FILE_LIMIT, buildProjectContext, buildSystemPrompt, type Contex
 export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type StepInfo } from "./agent/loop";
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
 export { DEV_LOG, DEV_PORT, DevServer, DevServerError, type DevServerOptions } from "./preview/dev-server";
+export { BuildErrorWatcher, dedupeErrors, formatBuildErrors, parseTscOutput, parseViteLog, type BuildError } from "./preview/build-errors";
