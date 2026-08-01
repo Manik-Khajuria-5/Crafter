@@ -16,3 +16,4 @@ export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoop
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
 export { DEV_LOG, DEV_PORT, DevServer, DevServerError, type DevServerOptions } from "./preview/dev-server";
 export { BuildErrorWatcher, dedupeErrors, formatBuildErrors, parseTscOutput, parseViteLog, type BuildError } from "./preview/build-errors";
+export { DEFAULT_MAX_REPAIRS, REPAIR_ERROR_LIMIT, repairPrompt, runWithRepair, type RepairOptions, type RepairResult } from "./agent/repair";
