@@ -1,6 +1,7 @@
 import { E2BSandbox, ProviderRegistry } from "@crafter/agents";
 import { loadEnv } from "@crafter/shared";
 import { z } from "zod";
+import { UsageError, parseArgs, waitForStop, type CliArgs } from "./args";
 import { buildApp } from "./build";
 import { formatEvent } from "./format";
 
@@ -10,16 +11,21 @@ const env = loadEnv({
   ANTHROPIC_API_KEY: z.string().optional(),
 });
 
-const prompt = Bun.argv.slice(2).join(" ").trim();
-if (!prompt) {
-  console.error('usage: bun run build-app "<describe your app>"');
-  process.exit(2);
+function readArgs(): CliArgs {
+  try {
+    return parseArgs(Bun.argv.slice(2));
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`${error.message}\nusage: bun run build-app [--preview [minutes]] "<describe your app>"`);
+    process.exit(2);
+  }
 }
 
+const args = readArgs();
 const sandbox = await E2BSandbox.create({ apiKey: env.E2B_API_KEY, template: env.E2B_TEMPLATE });
 let exitCode = 1;
 try {
-  const { result } = await buildApp(prompt, {
+  const { result, previewUrl } = await buildApp(args.prompt, {
     sandbox,
     registry: ProviderRegistry.fromEnv(),
     onEvent: (event) => {
@@ -28,6 +34,12 @@ try {
     },
   });
   exitCode = result.status === "completed" && result.errors.length === 0 ? 0 : 1;
+  if (args.preview) {
+    const ms = args.previewMinutes * 60_000;
+    await sandbox.keepAlive(ms + 60_000);
+    console.log(`preview stays up at ${previewUrl} for ${args.previewMinutes} minutes. Press Ctrl+C to stop.`);
+    await waitForStop(ms);
+  }
 } finally {
   await sandbox.kill();
 }
