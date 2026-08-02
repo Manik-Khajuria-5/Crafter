@@ -1,0 +1,19 @@
+{
+  "name": "@crafter/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@crafter/agents": "workspace:*",
+    "@crafter/shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@crafter/config": "workspace:*"
+  }
+}

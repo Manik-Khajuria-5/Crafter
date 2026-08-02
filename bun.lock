@@ -13,6 +13,18 @@
         "typescript": "^5.9.0",
       },
     },
+    "apps/cli": {
+      "name": "@crafter/cli",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/agents": "workspace:*",
+        "@crafter/shared": "workspace:*",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@crafter/config": "workspace:*",
+      },
+    },
     "apps/react-template": {
       "name": "@crafter/react-template",
       "version": "0.0.0",
@@ -139,6 +151,8 @@
     "@connectrpc/connect-web": ["@connectrpc/connect-web@2.3.2", "", { "peerDependencies": { "@bufbuild/protobuf": "^2.7.0", "@connectrpc/connect": "2.3.2" } }, "sha512-ogSvq6s6ZLa31jACW4gLSBCm4xdHNbMpXIYE2qkOnydLKbs4Wed4d/hgpXNX4pOQL++RZ+rauGKF/UjlSSyimQ=="],
 
     "@crafter/agents": ["@crafter/agents@workspace:packages/agents"],
+
+    "@crafter/cli": ["@crafter/cli@workspace:apps/cli"],
 
     "@crafter/config": ["@crafter/config@workspace:packages/config"],
 

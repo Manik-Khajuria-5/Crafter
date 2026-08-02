@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "prepare": "lefthook install",
+    "build-app": "bun --env-file=.env apps/cli/src/main.ts",
     "check:loc": "bun scripts/check-loc.ts",
     "test:scripts": "bun test scripts",
     "infra:up": "docker compose up -d",
