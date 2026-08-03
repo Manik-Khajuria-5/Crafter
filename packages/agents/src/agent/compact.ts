@@ -14,6 +14,8 @@ export const COMPACTION_DEFAULTS: Required<CompactionOptions> = {
   maxInputChars: 2_000,
 };
 
+const COMPACTED_MARKER = "[earlier ";
+
 function blockChars(block: ContentBlock): number {
   if (block.type === "text") return block.text.length;
   if (block.type === "tool_result") return block.content.length;
@@ -39,10 +41,11 @@ function shrinkInput(input: unknown, limit: number): unknown {
 function compactBlock(block: ContentBlock, names: Map<string, string>, settings: Required<CompactionOptions>): ContentBlock {
   if (block.type === "tool_use") return { ...block, input: shrinkInput(block.input, settings.maxInputChars) };
   if (block.type !== "tool_result" || block.content.length <= settings.minResultChars) return block;
+  if (block.content.startsWith(COMPACTED_MARKER)) return block;
   const name = names.get(block.toolUseId) ?? "tool";
   return {
     ...block,
-    content: `[earlier ${name} output of ${block.content.length} characters removed to save context; run the tool again if you still need it]`,
+    content: `${COMPACTED_MARKER}${name} output of ${block.content.length} characters removed to save context; run the tool again if you still need it]`,
   };
 }
 
