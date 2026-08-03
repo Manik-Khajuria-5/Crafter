@@ -16,6 +16,7 @@ import {
 } from "../llm/types";
 import type { ToolRegistry } from "../tools/registry";
 import type { ToolContext } from "../tools/tool";
+import { compactMessages, type CompactionOptions } from "./compact";
 
 export type EventSink = (event: AgentEvent) => void | Promise<void>;
 
@@ -39,6 +40,7 @@ export type AgentLoopOptions = AgentHooks & {
   tools: ToolRegistry;
   context: ToolContext;
   maxSteps?: number;
+  compaction?: CompactionOptions | false;
   signal?: AbortSignal;
 };
 
@@ -112,6 +114,7 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
   for (let step = 1; step <= maxSteps; step += 1) {
     if (options.signal?.aborted) return finish("aborted", step - 1);
     if (options.budget && !(await options.budget(step))) return finish("budget_exhausted", step - 1);
+    if (options.compaction !== false) messages.splice(0, messages.length, ...compactMessages(messages, options.compaction));
     const response = await respond(options, messages, emit);
     usage = addUsage(usage, response.usage);
     await options.onStep?.({ step, response, usage });
