@@ -1,6 +1,6 @@
 import { CommandExitError, FileType, Sandbox as E2B } from "e2b";
 import { relativeToRoot, resolveInRoot } from "./paths";
-import type { ExecOptions, ExecResult, FileEntry, Sandbox } from "./types";
+import { CommandAbortedError, type ExecOptions, type ExecResult, type FileEntry, type Sandbox } from "./types";
 
 export const PROJECT_ROOT = "/home/user/app";
 
@@ -62,18 +62,26 @@ export class E2BSandbox implements Sandbox {
   }
 
   async exec(command: string, options: ExecOptions = {}): Promise<ExecResult> {
+    if (options.signal?.aborted) throw new CommandAbortedError(command);
+    const handle = await this.sandbox.commands.run(command, {
+      background: true,
+      cwd: options.cwd ? resolveInRoot(this.root, options.cwd) : this.root,
+      timeoutMs: options.timeoutMs ?? 120_000,
+      ...(options.env ? { envs: options.env } : {}),
+    });
+    const abort = () => void handle.kill();
+    options.signal?.addEventListener("abort", abort, { once: true });
     try {
-      const result = await this.sandbox.commands.run(command, {
-        cwd: options.cwd ? resolveInRoot(this.root, options.cwd) : this.root,
-        timeoutMs: options.timeoutMs ?? 120_000,
-        ...(options.env ? { envs: options.env } : {}),
-      });
+      const result = await handle.wait();
       return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr };
     } catch (error) {
+      if (options.signal?.aborted) throw new CommandAbortedError(command);
       if (error instanceof CommandExitError) {
         return { exitCode: error.exitCode, stdout: error.stdout, stderr: error.stderr };
       }
       throw error;
+    } finally {
+      options.signal?.removeEventListener("abort", abort);
     }
   }
 

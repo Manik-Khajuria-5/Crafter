@@ -83,11 +83,23 @@ async function respond(options: AgentLoopOptions, messages: ChatMessage[], emit:
   );
 }
 
+export const CANCELLED_TOOL_CALL = "The run was stopped before this tool call ran.";
+
+export function isAbortError(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return error instanceof Error && (error.name === "AbortError" || error.name === "APIUserAbortError");
+}
+
 async function runTools(content: ContentBlock[], options: AgentLoopOptions, emit: EventSink): Promise<ToolResultBlock[]> {
   const results: ToolResultBlock[] = [];
+  const context = { ...options.context, ...(options.signal ? { signal: options.context.signal ?? options.signal } : {}) };
   for (const call of toolUsesOf(content)) {
+    if (options.signal?.aborted) {
+      results.push({ type: "tool_result", toolUseId: call.id, content: CANCELLED_TOOL_CALL, isError: true });
+      continue;
+    }
     await emit({ type: "tool_call", callId: call.id, name: call.name, input: call.input });
-    const result = await options.tools.dispatch(call.name, call.input, options.context);
+    const result = await options.tools.dispatch(call.name, call.input, context);
     await emit({
       type: "tool_result",
       callId: call.id,
@@ -117,7 +129,13 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
     if (options.signal?.aborted) return finish("aborted", step - 1);
     if (options.budget && !(await options.budget(step))) return finish("budget_exhausted", step - 1);
     if (options.compaction !== false) messages.splice(0, messages.length, ...compactMessages(messages, options.compaction));
-    const response = await respond(options, messages, emit);
+    let response: LLMResponse;
+    try {
+      response = await respond(options, messages, emit);
+    } catch (error) {
+      if (isAbortError(error, options.signal)) return finish("aborted", step - 1);
+      throw error;
+    }
     usage = addUsage(usage, response.usage);
     await emit({
       type: "usage",

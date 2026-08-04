@@ -12,7 +12,7 @@ export { applyEdits, editFileTool, type Edit } from "./tools/edit";
 export { runCommandTool } from "./tools/command";
 export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/registry";
 export { CONTEXT_FILE_LIMIT, buildProjectContext, buildSystemPrompt, type ContextExtras, type ProjectContext, type PromptOptions } from "./agent/prompt";
-export { EVENT_OUTPUT_CHARS, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type StepInfo } from "./agent/loop";
+export { CANCELLED_TOOL_CALL, EVENT_OUTPUT_CHARS, isAbortError, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type StepInfo } from "./agent/loop";
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
 export { DEV_LOG, DEV_PORT, DevServer, DevServerError, type DevServerOptions } from "./preview/dev-server";
 export { BuildErrorWatcher, dedupeErrors, formatBuildErrors, parseTscOutput, parseViteLog, type BuildError } from "./preview/build-errors";

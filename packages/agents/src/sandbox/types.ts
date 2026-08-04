@@ -4,7 +4,15 @@ export type ExecOptions = {
   cwd?: string;
   timeoutMs?: number;
   env?: Record<string, string>;
+  signal?: AbortSignal;
 };
+
+export class CommandAbortedError extends Error {
+  constructor(command: string) {
+    super(`command aborted: ${command}`);
+    this.name = "CommandAbortedError";
+  }
+}
 
 export type FileEntry = { name: string; path: string; type: "file" | "dir" };
 

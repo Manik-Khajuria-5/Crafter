@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { relativeToRoot, resolveInRoot } from "./paths";
-import type { ExecOptions, ExecResult, FileEntry, Sandbox } from "./types";
+import { CommandAbortedError, type ExecOptions, type ExecResult, type FileEntry, type Sandbox } from "./types";
 
 type ExecHandler = (command: string, options: ExecOptions) => ExecResult | Promise<ExecResult>;
 
@@ -71,6 +71,7 @@ export class FakeSandbox implements Sandbox {
 
   async exec(command: string, options: ExecOptions = {}): Promise<ExecResult> {
     this.commands.push({ command, options });
+    if (options.signal?.aborted) throw new CommandAbortedError(command);
     const found = this.handlers.find((entry) => entry.match.test(command));
     if (!found) return { exitCode: 127, stdout: "", stderr: `fake sandbox: no handler for "${command}"` };
     return found.handler(command, options);

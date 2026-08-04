@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CommandAbortedError } from "../sandbox/types";
 import { defineTool, failure, truncate } from "./tool";
 
 const BLOCKED: { pattern: RegExp; reason: string }[] = [
@@ -30,16 +31,17 @@ export const runCommandTool = defineTool({
     cwd: z.string().optional(),
     timeoutSeconds: z.number().int().min(1).max(600).default(120),
   }),
-  async run({ command, cwd, timeoutSeconds }, { sandbox }) {
+  async run({ command, cwd, timeoutSeconds }, { sandbox, signal }) {
     const reason = blockedReason(command);
     if (reason) return failure(`refused to run "${command}": ${reason}`);
     try {
-      const result = await sandbox.exec(command, { ...(cwd ? { cwd } : {}), timeoutMs: timeoutSeconds * 1000 });
+      const result = await sandbox.exec(command, { ...(cwd ? { cwd } : {}), timeoutMs: timeoutSeconds * 1000, ...(signal ? { signal } : {}) });
       return {
         ok: result.exitCode === 0,
         output: formatCommandResult(result.exitCode, result.stdout, result.stderr),
       };
     } catch (error) {
+      if (error instanceof CommandAbortedError) return failure(`command was cancelled: ${command}`);
       const message = error instanceof Error ? error.message : String(error);
       return failure(`command failed to complete within ${timeoutSeconds}s or could not start: ${message}`);
     }
