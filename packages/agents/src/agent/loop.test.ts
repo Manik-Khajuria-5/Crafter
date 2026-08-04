@@ -37,10 +37,12 @@ describe("runAgentLoop", () => {
     expect(sandbox.file("src/Todo.tsx")).toBe("todo");
     expect(events.map((event) => event.type)).toEqual([
       "assistant_delta",
+      "usage",
       "assistant_text",
       "tool_call",
       "tool_result",
       "assistant_delta",
+      "usage",
       "assistant_text",
     ]);
     const second = provider.requests[1]!;

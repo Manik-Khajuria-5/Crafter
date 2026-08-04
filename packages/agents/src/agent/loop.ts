@@ -14,6 +14,7 @@ import {
   type ToolResultBlock,
   type Usage,
 } from "../llm/types";
+import { costOf, totalInputTokens, type ModelPrice } from "../llm/pricing";
 import type { ToolRegistry } from "../tools/registry";
 import type { ToolContext } from "../tools/tool";
 import { compactMessages, type CompactionOptions } from "./compact";
@@ -41,6 +42,7 @@ export type AgentLoopOptions = AgentHooks & {
   context: ToolContext;
   maxSteps?: number;
   compaction?: CompactionOptions | false;
+  prices?: Record<string, ModelPrice>;
   signal?: AbortSignal;
 };
 
@@ -117,6 +119,12 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
     if (options.compaction !== false) messages.splice(0, messages.length, ...compactMessages(messages, options.compaction));
     const response = await respond(options, messages, emit);
     usage = addUsage(usage, response.usage);
+    await emit({
+      type: "usage",
+      inputTokens: totalInputTokens(response.usage),
+      outputTokens: response.usage.outputTokens,
+      costUsd: costOf(response.model, response.usage, options.prices),
+    });
     await options.onStep?.({ step, response, usage });
     messages.push({ role: "assistant", content: response.content });
     const stepText = textOf(response.content);
