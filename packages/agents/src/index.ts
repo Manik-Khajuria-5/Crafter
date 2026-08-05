@@ -19,3 +19,4 @@ export { BuildErrorWatcher, dedupeErrors, formatBuildErrors, parseTscOutput, par
 export { DEFAULT_MAX_REPAIRS, REPAIR_ERROR_LIMIT, repairPrompt, runWithRepair, type RepairOptions, type RepairResult } from "./agent/repair";
 export { COMPACTION_DEFAULTS, compactMessages, messageChars, type CompactionOptions } from "./agent/compact";
 export { MODEL_PRICES, UsageMeter, costOf, priceFor, totalInputTokens, type ModelPrice, type ModelTotals } from "./llm/pricing";
+export { RetryingProvider, backoffDelay, isRetryable, type RetryOptions } from "./llm/retry";

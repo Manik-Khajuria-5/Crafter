@@ -1,5 +1,6 @@
 import { ClaudeProvider } from "./providers/claude";
 import { OpenAICompatibleProvider } from "./providers/openai-compatible";
+import { RetryingProvider } from "./retry";
 import type { Effort, LLMProvider } from "./types";
 
 export const MODEL_ROLES = [
@@ -54,12 +55,11 @@ export function loadModelConfig(env: Env): Record<ModelRole, ModelChoice> {
 
 export function createProviders(env: Env): Map<string, LLMProvider> {
   const providers = new Map<string, LLMProvider>();
-  providers.set("anthropic", new ClaudeProvider(env.ANTHROPIC_API_KEY ? { apiKey: env.ANTHROPIC_API_KEY } : {}));
+  const claude = new ClaudeProvider({ maxRetries: 0, ...(env.ANTHROPIC_API_KEY ? { apiKey: env.ANTHROPIC_API_KEY } : {}) });
+  providers.set("anthropic", new RetryingProvider(claude));
   if (env.OPENAI_COMPAT_API_KEY && env.OPENAI_COMPAT_BASE_URL) {
-    providers.set(
-      "openai-compatible",
-      new OpenAICompatibleProvider({ apiKey: env.OPENAI_COMPAT_API_KEY, baseURL: env.OPENAI_COMPAT_BASE_URL }),
-    );
+    const compatible = new OpenAICompatibleProvider({ apiKey: env.OPENAI_COMPAT_API_KEY, baseURL: env.OPENAI_COMPAT_BASE_URL });
+    providers.set("openai-compatible", new RetryingProvider(compatible));
   }
   return providers;
 }
