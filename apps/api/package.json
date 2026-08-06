@@ -1,0 +1,22 @@
+{
+  "name": "@crafter/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch --env-file=../../.env src/main.ts",
+    "start": "bun src/main.ts",
+    "lint": "eslint src",
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@crafter/shared": "workspace:*",
+    "@elysiajs/cors": "^1.4.0",
+    "elysia": "^1.4.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@crafter/config": "workspace:*"
+  }
+}
