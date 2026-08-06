@@ -5,7 +5,7 @@ import { createApp } from "./app";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null });
 
 describe("api app", () => {
   test("answers health checks", async () => {

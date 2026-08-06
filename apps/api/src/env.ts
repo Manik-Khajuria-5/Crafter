@@ -6,6 +6,10 @@ export const apiEnvShape = {
   PORT: z.coerce.number().int().positive().default(3001),
   WEB_ORIGIN: z.url().default("http://localhost:5173"),
   API_URL: z.url().default("http://localhost:3001"),
+  DATABASE_URL: z.string().min(1),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 };
 
 export const loadApiEnv = (source: Record<string, string | undefined> = process.env) => loadEnv(apiEnvShape, source);

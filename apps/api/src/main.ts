@@ -1,14 +1,27 @@
+import { createDb } from "@crafter/db";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
+import { authSessionResolver, createAuth } from "./auth/auth";
 import { loadApiEnv } from "./env";
 
 const env = loadApiEnv();
 const logger = createLogger("api");
-const app = createApp({ webOrigin: env.WEB_ORIGIN, logger }).listen(env.PORT);
+const database = createDb(env.DATABASE_URL);
+const google =
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : undefined;
+const auth = createAuth({
+  db: database.db,
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.API_URL,
+  webOrigin: env.WEB_ORIGIN,
+  ...(google ? { google } : {}),
+});
+const app = createApp({ webOrigin: env.WEB_ORIGIN, logger, resolveSession: authSessionResolver(auth), authHandler: auth.handler }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 
 const shutdown = async () => {
   await app.stop();
+  await database.close();
   process.exit(0);
 };
 process.once("SIGTERM", shutdown);
