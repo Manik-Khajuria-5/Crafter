@@ -3,6 +3,7 @@ import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
 import { loadApiEnv } from "./env";
+import { createProjectRepository } from "./projects/repository";
 
 const env = loadApiEnv();
 const logger = createLogger("api");
@@ -16,7 +17,13 @@ const auth = createAuth({
   webOrigin: env.WEB_ORIGIN,
   ...(google ? { google } : {}),
 });
-const app = createApp({ webOrigin: env.WEB_ORIGIN, logger, resolveSession: authSessionResolver(auth), authHandler: auth.handler }).listen(env.PORT);
+const app = createApp({
+  webOrigin: env.WEB_ORIGIN,
+  logger,
+  resolveSession: authSessionResolver(auth),
+  authHandler: auth.handler,
+  projects: createProjectRepository(database.db),
+}).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 
 const shutdown = async () => {

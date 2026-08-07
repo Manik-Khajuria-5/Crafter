@@ -2,10 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { createLogger } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { createApp } from "./app";
+import type { ProjectRepository } from "./projects/repository";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository });
 
 describe("api app", () => {
   test("answers health checks", async () => {

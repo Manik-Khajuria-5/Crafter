@@ -3,6 +3,7 @@ import type { DbHandle } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "../app";
+import { createProjectRepository } from "../projects/repository";
 import { authSessionResolver, createAuth } from "./auth";
 import { fakeSessions } from "./guard";
 
@@ -14,7 +15,7 @@ let app: ReturnType<typeof createApp>;
 beforeAll(async () => {
   handle = await createTestDb();
   const auth = createAuth({ db: handle.db, secret: "x".repeat(32), baseURL: "http://api.test", webOrigin: origin });
-  app = createApp({ webOrigin: origin, logger, resolveSession: authSessionResolver(auth), authHandler: auth.handler });
+  app = createApp({ webOrigin: origin, logger, resolveSession: authSessionResolver(auth), authHandler: auth.handler, projects: createProjectRepository(handle.db) });
 });
 
 afterAll(() => handle.close());
