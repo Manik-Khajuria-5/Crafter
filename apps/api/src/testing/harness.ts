@@ -1,0 +1,35 @@
+import { users, type DbHandle } from "@crafter/db";
+import { createTestDb } from "@crafter/db/testing";
+import { createLogger } from "@crafter/shared";
+import { createApp, type AppOptions } from "../app";
+import { fakeSessions, type SessionUser } from "../auth/guard";
+import { createProjectRepository } from "../projects/repository";
+
+export const alice: SessionUser = { id: "user-alice", email: "alice@example.com", name: "Alice" };
+export const bob: SessionUser = { id: "user-bob", email: "bob@example.com", name: "Bob" };
+
+export type Harness = Awaited<ReturnType<typeof createHarness>>;
+
+export async function createHarness(overrides: Partial<AppOptions> = {}) {
+  const handle: DbHandle = await createTestDb();
+  await handle.db.insert(users).values([alice, bob]);
+  const app = createApp({
+    webOrigin: "http://web.test",
+    logger: createLogger("api-test", { level: "silent" }),
+    resolveSession: fakeSessions({ alice, bob }),
+    projects: createProjectRepository(handle.db),
+    ...overrides,
+  });
+
+  async function call(as: "alice" | "bob" | null, method: string, path: string, body?: unknown) {
+    const headers: Record<string, string> = as ? { authorization: `Bearer ${as}` } : {};
+    if (body !== undefined) headers["content-type"] = "application/json";
+    const response = await app.handle(
+      new Request(`http://api.test${path}`, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }),
+    );
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : undefined };
+  }
+
+  return { app, db: handle.db, call, close: () => handle.close() };
+}
