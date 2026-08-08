@@ -1,4 +1,5 @@
 import { createDb } from "@crafter/db";
+import { createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
@@ -9,6 +10,8 @@ import { createRunRepository } from "./runs/repository";
 const env = loadApiEnv();
 const logger = createLogger("api");
 const database = createDb(env.DATABASE_URL);
+const redis = createRedis(env.REDIS_URL);
+const runQueue = createRunQueue(redis);
 const google =
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : undefined;
 const auth = createAuth({
@@ -25,12 +28,14 @@ const app = createApp({
   authHandler: auth.handler,
   projects: createProjectRepository(database.db),
   runs: createRunRepository(database.db),
-  queue: { enqueue: () => Promise.reject(new Error("run queue is not configured")) },
+  queue: runQueue.producer,
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 
 const shutdown = async () => {
   await app.stop();
+  await runQueue.close();
+  redis.disconnect();
   await database.close();
   process.exit(0);
 };

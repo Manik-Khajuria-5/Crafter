@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@crafter/db": "workspace:*",
+    "@crafter/queue": "workspace:*",
     "@crafter/shared": "workspace:*",
     "@elysiajs/cors": "^1.4.0",
     "better-auth": "^1.7.0",
