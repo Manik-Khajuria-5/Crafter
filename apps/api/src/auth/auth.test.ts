@@ -1,24 +1,21 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { DbHandle } from "@crafter/db";
-import { createTestDb } from "@crafter/db/testing";
-import { createLogger } from "@crafter/shared";
-import { createApp } from "../app";
-import { createProjectRepository } from "../projects/repository";
+import { createHarness, type Harness } from "../testing/harness";
 import { authSessionResolver, createAuth } from "./auth";
 import { fakeSessions } from "./guard";
 
-const logger = createLogger("api-test", { level: "silent" });
 const origin = "http://web.test";
-let handle: DbHandle;
-let app: ReturnType<typeof createApp>;
+let harness: Harness;
+let app: Harness["app"];
 
 beforeAll(async () => {
-  handle = await createTestDb();
-  const auth = createAuth({ db: handle.db, secret: "x".repeat(32), baseURL: "http://api.test", webOrigin: origin });
-  app = createApp({ webOrigin: origin, logger, resolveSession: authSessionResolver(auth), authHandler: auth.handler, projects: createProjectRepository(handle.db) });
+  harness = await createHarness((db) => {
+    const auth = createAuth({ db, secret: "x".repeat(32), baseURL: "http://api.test", webOrigin: origin });
+    return { resolveSession: authSessionResolver(auth), authHandler: auth.handler };
+  });
+  app = harness.app;
 });
 
-afterAll(() => handle.close());
+afterAll(() => harness.close());
 
 const post = (path: string, body: unknown) =>
   app.handle(new Request(`http://api.test${path}`, { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify(body) }));

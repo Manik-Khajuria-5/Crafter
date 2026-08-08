@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
 import { loadApiEnv } from "./env";
 import { createProjectRepository } from "./projects/repository";
+import { createRunRepository } from "./runs/repository";
 
 const env = loadApiEnv();
 const logger = createLogger("api");
@@ -23,6 +24,8 @@ const app = createApp({
   resolveSession: authSessionResolver(auth),
   authHandler: auth.handler,
   projects: createProjectRepository(database.db),
+  runs: createRunRepository(database.db),
+  queue: { enqueue: () => Promise.reject(new Error("run queue is not configured")) },
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 

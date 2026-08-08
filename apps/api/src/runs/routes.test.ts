@@ -1,0 +1,42 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { messages } from "@crafter/db";
+import { createHarness, type Harness } from "../testing/harness";
+
+let harness: Harness;
+let projectId: string;
+
+beforeEach(async () => {
+  harness = await createHarness();
+  projectId = (await harness.call("alice", "POST", "/projects", { name: "Todo" })).body.project.id;
+});
+
+afterEach(() => harness.close());
+
+describe("runs routes", () => {
+  test("create a run, record the prompt and enqueue a start job", async () => {
+    const created = await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "build a todo app" });
+    expect(created.status).toBe(201);
+    const run = created.body.run;
+    expect(run).toMatchObject({ projectId, prompt: "build a todo app", status: "IN_PROGRESS" });
+    expect(harness.queue.jobs).toEqual([{ runId: run.id, projectId, prompt: "build a todo app", kind: "start" }]);
+    expect(await harness.db.select().from(messages)).toEqual([expect.objectContaining({ runId: run.id, role: "user", content: "build a todo app" })]);
+    expect((await harness.call("alice", "GET", `/runs/${run.id}`)).body.run.id).toBe(run.id);
+    expect((await harness.call("alice", "GET", `/projects/${projectId}/runs`)).body.runs).toHaveLength(1);
+  });
+
+  test("mark the run failed when the queue is down", async () => {
+    harness.queue.failWith = new Error("redis down");
+    const created = await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "go" });
+    expect(created.status).toBe(503);
+    const [run] = (await harness.call("alice", "GET", `/projects/${projectId}/runs`)).body.runs;
+    expect(run).toMatchObject({ status: "FAILED", error: "could not schedule the run" });
+  });
+
+  test("keep runs private to the project owner", async () => {
+    const run = (await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "go" })).body.run;
+    expect((await harness.call("bob", "POST", `/projects/${projectId}/runs`, { prompt: "go" })).status).toBe(404);
+    expect((await harness.call("bob", "GET", `/runs/${run.id}`)).status).toBe(404);
+    expect((await harness.call("bob", "GET", `/projects/${projectId}/runs`)).status).toBe(404);
+    expect((await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "" })).status).toBe(400);
+  });
+});

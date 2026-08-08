@@ -1,15 +1,19 @@
 import { cors } from "@elysiajs/cors";
-import { createLogger, type Logger } from "@crafter/shared";
+import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
 import { errorHandler } from "./http/errors";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
+import type { RunRepository } from "./runs/repository";
+import { runRoutes } from "./runs/routes";
 
 export type AppOptions = {
   webOrigin: string;
   resolveSession: SessionResolver;
   projects: ProjectRepository;
+  runs: RunRepository;
+  queue: RunQueue;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
   version?: string;
@@ -25,6 +29,7 @@ export function createApp(options: AppOptions) {
   if (authHandler) app.all("/api/auth/*", ({ request }) => authHandler(request));
   return app
     .use(projectRoutes({ projects: options.projects, resolveSession: options.resolveSession }))
+    .use(runRoutes({ ...options, logger }))
     .use(sessionGuard(options.resolveSession))
     .get("/me", ({ user }) => ({ user }));
 }

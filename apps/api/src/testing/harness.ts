@@ -1,24 +1,31 @@
-import { users, type DbHandle } from "@crafter/db";
+import { users, type Database, type DbHandle } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
 import { createLogger } from "@crafter/shared";
 import { createApp, type AppOptions } from "../app";
 import { fakeSessions, type SessionUser } from "../auth/guard";
 import { createProjectRepository } from "../projects/repository";
+import { createRunRepository } from "../runs/repository";
+import { MemoryRunQueue } from "./memory-queue";
 
 export const alice: SessionUser = { id: "user-alice", email: "alice@example.com", name: "Alice" };
 export const bob: SessionUser = { id: "user-bob", email: "bob@example.com", name: "Bob" };
 
 export type Harness = Awaited<ReturnType<typeof createHarness>>;
 
-export async function createHarness(overrides: Partial<AppOptions> = {}) {
+export type HarnessOverrides = Partial<AppOptions> | ((db: Database) => Partial<AppOptions>);
+
+export async function createHarness(overrides: HarnessOverrides = {}) {
   const handle: DbHandle = await createTestDb();
   await handle.db.insert(users).values([alice, bob]);
+  const queue = new MemoryRunQueue();
   const app = createApp({
     webOrigin: "http://web.test",
     logger: createLogger("api-test", { level: "silent" }),
     resolveSession: fakeSessions({ alice, bob }),
     projects: createProjectRepository(handle.db),
-    ...overrides,
+    runs: createRunRepository(handle.db),
+    queue,
+    ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
   });
 
   async function call(as: "alice" | "bob" | null, method: string, path: string, body?: unknown) {
@@ -31,5 +38,5 @@ export async function createHarness(overrides: Partial<AppOptions> = {}) {
     return { status: response.status, body: text ? JSON.parse(text) : undefined };
   }
 
-  return { app, db: handle.db, call, close: () => handle.close() };
+  return { app, db: handle.db, queue, call, close: () => handle.close() };
 }
