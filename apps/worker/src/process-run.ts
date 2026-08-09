@@ -1,0 +1,60 @@
+import { runBuild, type BuildOutcome, type EventSink, type ProviderRegistry, type Sandbox } from "@crafter/agents";
+import type { Logger, RunJob } from "@crafter/shared";
+
+export type ProjectSandboxState = { sandboxId: string | null };
+
+export interface ProjectStore {
+  sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
+  saveSandbox(projectId: string, sandboxId: string, previewUrl: string | null): Promise<void>;
+}
+
+export interface SandboxProvider {
+  create(metadata: Record<string, string>): Promise<Sandbox>;
+  connect(id: string): Promise<Sandbox>;
+}
+
+export type ProcessDeps = {
+  projects: ProjectStore;
+  sandboxes: SandboxProvider;
+  registry: Pick<ProviderRegistry, "forRole">;
+  onEvent: EventSink;
+  logger: Logger;
+  signal?: AbortSignal;
+  keepAliveMs?: number;
+};
+
+export const PREVIEW_KEEP_ALIVE_MS = 30 * 60 * 1000;
+
+async function acquireSandbox(job: RunJob, deps: ProcessDeps): Promise<Sandbox> {
+  const state = await deps.projects.sandboxState(job.projectId);
+  if (!state) throw new Error(`project ${job.projectId} no longer exists`);
+  if (state.sandboxId) {
+    try {
+      return await deps.sandboxes.connect(state.sandboxId);
+    } catch (error) {
+      deps.logger.warn({ err: error, sandboxId: state.sandboxId }, "sandbox gone, creating a new one");
+    }
+  }
+  const sandbox = await deps.sandboxes.create({ projectId: job.projectId, runId: job.runId });
+  await deps.projects.saveSandbox(job.projectId, sandbox.id, null);
+  return sandbox;
+}
+
+export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildOutcome | undefined> {
+  try {
+    const sandbox = await acquireSandbox(job, deps);
+    const outcome = await runBuild(job.prompt, {
+      sandbox,
+      registry: deps.registry,
+      onEvent: deps.onEvent,
+      ...(deps.signal ? { signal: deps.signal } : {}),
+    });
+    await deps.projects.saveSandbox(job.projectId, sandbox.id, outcome.previewUrl);
+    await sandbox.keepAlive(deps.keepAliveMs ?? PREVIEW_KEEP_ALIVE_MS);
+    return outcome;
+  } catch (error) {
+    deps.logger.error({ err: error, runId: job.runId }, "run crashed");
+    await deps.onEvent({ type: "run_failed", error: error instanceof Error ? error.message : String(error) });
+    return undefined;
+  }
+}

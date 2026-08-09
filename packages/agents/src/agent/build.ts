@@ -1,0 +1,61 @@
+import type { ProviderRegistry } from "../llm/registry";
+import type { ChatMessage } from "../llm/types";
+import { BuildErrorWatcher } from "../preview/build-errors";
+import { DevServer } from "../preview/dev-server";
+import type { Sandbox } from "../sandbox/types";
+import { codingTools } from "../tools/registry";
+import type { EventSink } from "./loop";
+import { buildProjectContext, buildSystemPrompt } from "./prompt";
+import { runWithRepair, type RepairResult } from "./repair";
+
+export type BuildDeps = {
+  sandbox: Sandbox;
+  registry: Pick<ProviderRegistry, "forRole">;
+  onEvent: EventSink;
+  devServer?: DevServer;
+  maxSteps?: number;
+  signal?: AbortSignal;
+  history?: ChatMessage[];
+  priorSummary?: string;
+};
+
+export type BuildOutcome = { result: RepairResult; previewUrl: string };
+
+function finalEvent(result: RepairResult, previewUrl: string) {
+  if (result.status === "aborted") return { type: "run_stopped" as const, reason: "stopped by user" };
+  if (result.status === "completed" && result.errors.length === 0) {
+    return { type: "run_completed" as const, summary: result.text, previewUrl };
+  }
+  const error = result.errors.length > 0 ? `${result.errors.length} build errors remain` : `agent stopped: ${result.status}`;
+  return { type: "run_failed" as const, error };
+}
+
+export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOutcome> {
+  const devServer = deps.devServer ?? new DevServer(deps.sandbox);
+  const previewUrl = await devServer.ensureRunning();
+  await deps.onEvent({ type: "run_started", prompt });
+  await deps.onEvent({ type: "preview_ready", url: previewUrl });
+  const extras = { previewUrl, ...(deps.priorSummary ? { priorSummary: deps.priorSummary } : {}) };
+  const system = buildSystemPrompt(await buildProjectContext(deps.sandbox, extras));
+  const coder = deps.registry.forRole("coder");
+  const watcher = new BuildErrorWatcher(deps.sandbox, devServer.logPath);
+  await watcher.poll();
+  const input: ChatMessage[] = [...(deps.history ?? []), { role: "user", content: [{ type: "text", text: prompt }] }];
+  const result = await runWithRepair(input, {
+    check: () => watcher.check(),
+    loop: {
+      llm: coder.llm,
+      model: coder.model,
+      maxTokens: coder.maxTokens,
+      ...(coder.effort ? { effort: coder.effort } : {}),
+      system,
+      tools: codingTools(),
+      context: { sandbox: deps.sandbox },
+      onEvent: deps.onEvent,
+      ...(deps.maxSteps ? { maxSteps: deps.maxSteps } : {}),
+      ...(deps.signal ? { signal: deps.signal } : {}),
+    },
+  });
+  await deps.onEvent(finalEvent(result, previewUrl));
+  return { result, previewUrl };
+}

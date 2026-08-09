@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
-import { DevServer, FakeProvider, FakeSandbox, callTool, say, type LLMProvider, type ModelRole } from "@crafter/agents";
 import type { AgentEvent } from "@crafter/shared";
-import { buildApp } from "./build";
-import { formatEvent } from "./format";
+import { FakeProvider, callTool, say } from "../llm/providers/fake";
+import type { ModelRole } from "../llm/registry";
+import type { LLMProvider } from "../llm/types";
+import { DevServer } from "../preview/dev-server";
+import { FakeSandbox } from "../sandbox/fake";
+import { runBuild } from "./build";
 
 const ok = (stdout = "") => ({ exitCode: 0, stdout, stderr: "" });
 
@@ -18,14 +21,14 @@ const registryFor = (llm: LLMProvider) => ({
   forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake-model", maxTokens: 1000, llm }),
 });
 
-test("buildApp runs the coder against a live preview and reports completion", async () => {
+test("runBuild runs the coder against a live preview and reports completion", async () => {
   const sandbox = readySandbox();
   const provider = new FakeProvider([
     callTool("t1", "write_file", { path: "src/App.tsx", content: "export default 2;" }),
     say("Built a counter."),
   ]);
   const events: AgentEvent[] = [];
-  const outcome = await buildApp("a counter", {
+  const outcome = await runBuild("a counter", {
     sandbox,
     registry: registryFor(provider),
     devServer: new DevServer(sandbox, { sleep: async () => undefined }),
@@ -42,8 +45,24 @@ test("buildApp runs the coder against a live preview and reports completion", as
   expect(events.at(-1)).toEqual({ type: "run_completed", summary: "Built a counter.", previewUrl: outcome.previewUrl });
 });
 
-test("formatEvent renders tool activity and hides noise", () => {
-  expect(formatEvent({ type: "tool_call", callId: "1", name: "write_file", input: { path: "src/A.tsx" } })).toBe("  > write_file src/A.tsx\n");
-  expect(formatEvent({ type: "tool_result", callId: "1", name: "x", ok: true, output: "" })).toBeUndefined();
-  expect(formatEvent({ type: "run_failed", error: "boom" })).toBe("\nfailed: boom\n");
+test("runBuild continues a conversation and reports a stop", async () => {
+  const sandbox = readySandbox();
+  const provider = new FakeProvider([say("never")]);
+  const controller = new AbortController();
+  controller.abort();
+  const events: AgentEvent[] = [];
+  const history = [{ role: "user" as const, content: [{ type: "text" as const, text: "first" }] }];
+  await runBuild("second", {
+    sandbox,
+    registry: registryFor(provider),
+    devServer: new DevServer(sandbox, { sleep: async () => undefined }),
+    history,
+    priorSummary: "Built a counter.",
+    signal: controller.signal,
+    onEvent: (event) => {
+      events.push(event);
+    },
+  });
+  expect(provider.requests).toHaveLength(0);
+  expect(events.at(-1)).toEqual({ type: "run_stopped", reason: "stopped by user" });
 });

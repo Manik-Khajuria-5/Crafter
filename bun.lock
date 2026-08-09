@@ -71,6 +71,20 @@
         "@crafter/config": "workspace:*",
       },
     },
+    "apps/worker": {
+      "name": "@crafter/worker",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/agents": "workspace:*",
+        "@crafter/db": "workspace:*",
+        "@crafter/queue": "workspace:*",
+        "@crafter/shared": "workspace:*",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@crafter/config": "workspace:*",
+      },
+    },
     "packages/agents": {
       "name": "@crafter/agents",
       "version": "0.0.0",
@@ -217,6 +231,8 @@
     "@crafter/sandbox-template": ["@crafter/sandbox-template@workspace:apps/sandbox-template"],
 
     "@crafter/shared": ["@crafter/shared@workspace:packages/shared"],
+
+    "@crafter/worker": ["@crafter/worker@workspace:apps/worker"],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 

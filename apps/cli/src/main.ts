@@ -1,8 +1,7 @@
-import { E2BSandbox, ProviderRegistry } from "@crafter/agents";
+import { E2BSandbox, ProviderRegistry, runBuild } from "@crafter/agents";
 import { loadEnv } from "@crafter/shared";
 import { z } from "zod";
 import { UsageError, parseArgs, waitForStop, type CliArgs } from "./args";
-import { buildApp } from "./build";
 import { formatEvent } from "./format";
 
 const env = loadEnv({
@@ -25,7 +24,7 @@ const args = readArgs();
 const sandbox = await E2BSandbox.create({ apiKey: env.E2B_API_KEY, template: env.E2B_TEMPLATE });
 let exitCode = 1;
 try {
-  const { result, previewUrl } = await buildApp(args.prompt, {
+  const { result, previewUrl } = await runBuild(args.prompt, {
     sandbox,
     registry: ProviderRegistry.fromEnv(),
     onEvent: (event) => {
