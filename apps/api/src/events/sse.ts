@@ -23,6 +23,15 @@ const endsRun = (event: AgentEvent) => {
   return status !== undefined && isTerminal(status);
 };
 
+function closeQuietly(controller: ReadableStreamDefaultController<Uint8Array>): boolean {
+  try {
+    controller.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function formatSse(message: LiveMessage): string {
   const data = `data: ${JSON.stringify(message)}\n\n`;
   return isEphemeral(message) ? data : `id: ${message.id}\n${data}`;
@@ -53,11 +62,8 @@ export function runEventStream(options: SseOptions): ReadableStream<Uint8Array> 
       const finish = async () => {
         if (closed) return;
         closed = true;
-        try {
-          controller.close();
-        } finally {
-          await stop();
-        }
+        closeQuietly(controller);
+        await stop();
       };
       const deliver = (message: LiveMessage) => {
         if (closed) return;
