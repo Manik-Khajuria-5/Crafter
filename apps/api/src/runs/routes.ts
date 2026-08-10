@@ -1,7 +1,10 @@
-import type { Logger, RunQueue } from "@crafter/shared";
+import { isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
 import { HttpError, notFound } from "../http/errors";
+import type { EventBus } from "../events/bus";
+import type { EventRepository } from "../events/repository";
+import { SSE_HEADERS, parseLastEventId, runEventStream } from "../events/sse";
 import type { ProjectRepository } from "../projects/repository";
 import type { RunRepository } from "./repository";
 
@@ -9,13 +12,15 @@ export type RunRouteDeps = {
   projects: ProjectRepository;
   runs: RunRepository;
   queue: RunQueue;
+  bus: EventBus;
+  events: EventRepository;
   resolveSession: SessionResolver;
   logger: Logger;
 };
 
 const id = t.String({ format: "uuid" });
 
-export const runRoutes = ({ projects, runs, queue, resolveSession, logger }: RunRouteDeps) =>
+export const runRoutes = ({ projects, runs, queue, bus, events, resolveSession, logger }: RunRouteDeps) =>
   new Elysia()
     .use(sessionGuard(resolveSession))
     .post(
@@ -44,6 +49,22 @@ export const runRoutes = ({ projects, runs, queue, resolveSession, logger }: Run
         return { runs: await runs.list(project.id) };
       },
       { params: t.Object({ id }) },
+    )
+    .get(
+      "/runs/:id/events",
+      async ({ user, params, query, request }) => {
+        const run = await runs.getOwned(user.id, params.id);
+        if (!run) throw notFound("run");
+        const stream = runEventStream({
+          runId: run.id,
+          lastEventId: parseLastEventId(request.headers.get("last-event-id"), query.after),
+          runFinished: isTerminal(run.status),
+          bus,
+          events,
+        });
+        return new Response(stream, { headers: SSE_HEADERS });
+      },
+      { params: t.Object({ id }), query: t.Object({ after: t.Optional(t.String()) }) },
     )
     .get(
       "/runs/:id",

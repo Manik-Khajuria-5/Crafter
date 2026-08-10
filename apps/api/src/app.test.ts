@@ -2,12 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { createLogger } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { createApp } from "./app";
+import { MemoryEventBus } from "./events/bus";
+import type { EventRepository } from "./events/repository";
 import type { ProjectRepository } from "./projects/repository";
 import type { RunRepository } from "./runs/repository";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined } });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, bus: new MemoryEventBus(), events: {} as EventRepository });
 
 describe("api app", () => {
   test("answers health checks", async () => {

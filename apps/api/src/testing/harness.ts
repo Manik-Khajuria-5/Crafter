@@ -3,6 +3,8 @@ import { createTestDb } from "@crafter/db/testing";
 import { createLogger } from "@crafter/shared";
 import { createApp, type AppOptions } from "../app";
 import { fakeSessions, type SessionUser } from "../auth/guard";
+import { MemoryEventBus } from "../events/bus";
+import { createEventRepository } from "../events/repository";
 import { createProjectRepository } from "../projects/repository";
 import { createRunRepository } from "../runs/repository";
 import { MemoryRunQueue } from "./memory-queue";
@@ -18,6 +20,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
   const handle: DbHandle = await createTestDb();
   await handle.db.insert(users).values([alice, bob]);
   const queue = new MemoryRunQueue();
+  const bus = new MemoryEventBus();
   const app = createApp({
     webOrigin: "http://web.test",
     logger: createLogger("api-test", { level: "silent" }),
@@ -25,6 +28,8 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     projects: createProjectRepository(handle.db),
     runs: createRunRepository(handle.db),
     queue,
+    bus,
+    events: createEventRepository(handle.db),
     ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
   });
 
@@ -38,5 +43,5 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     return { status: response.status, body: text ? JSON.parse(text) : undefined };
   }
 
-  return { app, db: handle.db, queue, call, close: () => handle.close() };
+  return { app, db: handle.db, queue, bus, call, close: () => handle.close() };
 }

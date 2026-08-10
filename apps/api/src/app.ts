@@ -2,6 +2,8 @@ import { cors } from "@elysiajs/cors";
 import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
+import type { EventBus } from "./events/bus";
+import type { EventRepository } from "./events/repository";
 import { errorHandler } from "./http/errors";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
@@ -14,6 +16,8 @@ export type AppOptions = {
   projects: ProjectRepository;
   runs: RunRepository;
   queue: RunQueue;
+  bus: EventBus;
+  events: EventRepository;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
   version?: string;

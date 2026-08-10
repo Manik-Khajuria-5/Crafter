@@ -4,6 +4,8 @@ import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
 import { loadApiEnv } from "./env";
+import { RedisEventBus } from "./events/bus";
+import { createEventRepository } from "./events/repository";
 import { createProjectRepository } from "./projects/repository";
 import { createRunRepository } from "./runs/repository";
 
@@ -12,6 +14,7 @@ const logger = createLogger("api");
 const database = createDb(env.DATABASE_URL);
 const redis = createRedis(env.REDIS_URL);
 const runQueue = createRunQueue(redis);
+const subscriber = createRedis(env.REDIS_URL);
 const google =
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : undefined;
 const auth = createAuth({
@@ -29,6 +32,8 @@ const app = createApp({
   projects: createProjectRepository(database.db),
   runs: createRunRepository(database.db),
   queue: runQueue.producer,
+  bus: new RedisEventBus(subscriber),
+  events: createEventRepository(database.db),
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 
@@ -36,6 +41,7 @@ const shutdown = async () => {
   await app.stop();
   await runQueue.close();
   redis.disconnect();
+  subscriber.disconnect();
   await database.close();
   process.exit(0);
 };
