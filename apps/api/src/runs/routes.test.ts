@@ -40,3 +40,20 @@ describe("runs routes", () => {
     expect((await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "" })).status).toBe(400);
   });
 });
+
+describe("one live run per project", () => {
+  test("reject a second run while one holds the project, allow it after release", async () => {
+    const first = (await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "one" })).body.run;
+    const second = await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "two" });
+    expect(second.status).toBe(409);
+    expect(second.body.error.message).toContain(first.id);
+    await harness.lock.release(projectId, first.id);
+    expect((await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "two" })).status).toBe(201);
+  });
+
+  test("free the project when scheduling fails", async () => {
+    harness.queue.failWith = new Error("redis down");
+    await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "one" });
+    expect(await harness.lock.holder(projectId)).toBeNull();
+  });
+});

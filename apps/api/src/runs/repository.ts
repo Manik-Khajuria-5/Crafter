@@ -3,9 +3,9 @@ import { and, desc, eq } from "drizzle-orm";
 
 export function createRunRepository(db: Database) {
   return {
-    async create(projectId: string, prompt: string): Promise<Run> {
+    async create(projectId: string, prompt: string, id: string = crypto.randomUUID()): Promise<Run> {
       return db.transaction(async (tx) => {
-        const [run] = await tx.insert(runs).values({ projectId, prompt }).returning();
+        const [run] = await tx.insert(runs).values({ id, projectId, prompt }).returning();
         await tx.insert(messages).values({ projectId, runId: run!.id, role: "user", content: prompt });
         await tx.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId));
         return run!;

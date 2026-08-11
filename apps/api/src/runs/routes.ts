@@ -1,7 +1,8 @@
+import type { ProjectLock } from "@crafter/queue";
 import { isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
-import { HttpError, notFound } from "../http/errors";
+import { HttpError, conflict, notFound } from "../http/errors";
 import type { EventBus } from "../events/bus";
 import type { EventRepository } from "../events/repository";
 import { SSE_HEADERS, parseLastEventId, runEventStream } from "../events/sse";
@@ -12,6 +13,7 @@ export type RunRouteDeps = {
   projects: ProjectRepository;
   runs: RunRepository;
   queue: RunQueue;
+  lock: ProjectLock;
   bus: EventBus;
   events: EventRepository;
   resolveSession: SessionResolver;
@@ -20,7 +22,7 @@ export type RunRouteDeps = {
 
 const id = t.String({ format: "uuid" });
 
-export const runRoutes = ({ projects, runs, queue, bus, events, resolveSession, logger }: RunRouteDeps) =>
+export const runRoutes = ({ projects, runs, queue, lock, bus, events, resolveSession, logger }: RunRouteDeps) =>
   new Elysia()
     .use(sessionGuard(resolveSession))
     .post(
@@ -28,12 +30,23 @@ export const runRoutes = ({ projects, runs, queue, bus, events, resolveSession, 
       async ({ user, params, body, set }) => {
         const project = await projects.get(user.id, params.id);
         if (!project) throw notFound("project");
-        const run = await runs.create(project.id, body.prompt);
+        const runId = crypto.randomUUID();
+        if (!(await lock.acquire(project.id, runId))) {
+          throw conflict(`a run is already in progress for this project: ${await lock.holder(project.id)}`);
+        }
+        let run;
+        try {
+          run = await runs.create(project.id, body.prompt, runId);
+        } catch (error) {
+          await lock.release(project.id, runId);
+          throw error;
+        }
         try {
           await queue.enqueue({ runId: run.id, projectId: project.id, prompt: body.prompt, kind: "start" });
         } catch (error) {
           logger.error({ err: error, runId: run.id }, "failed to enqueue run");
           await runs.markFailed(run.id, "could not schedule the run");
+          await lock.release(project.id, runId);
           throw new HttpError(503, "queue_unavailable", "could not schedule the run, try again shortly");
         }
         set.status = 201;

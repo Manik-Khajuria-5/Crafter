@@ -1,4 +1,5 @@
 import { cors } from "@elysiajs/cors";
+import type { ProjectLock } from "@crafter/queue";
 import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
@@ -16,6 +17,7 @@ export type AppOptions = {
   projects: ProjectRepository;
   runs: RunRepository;
   queue: RunQueue;
+  lock: ProjectLock;
   bus: EventBus;
   events: EventRepository;
   authHandler?: (request: Request) => Promise<Response>;
