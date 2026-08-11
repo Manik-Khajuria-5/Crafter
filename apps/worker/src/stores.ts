@@ -1,7 +1,10 @@
 import { E2BSandbox, type Sandbox } from "@crafter/agents";
-import { projects, type Database } from "@crafter/db";
-import { eq } from "drizzle-orm";
+import type { ChatMessage } from "@crafter/agents";
+import { messages, projects, type Database } from "@crafter/db";
+import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
 import type { ProjectStore, SandboxProvider } from "./process-run";
+
+export const HISTORY_LIMIT = 20;
 
 export function createProjectStore(db: Database): ProjectStore {
   return {
@@ -11,6 +14,15 @@ export function createProjectStore(db: Database): ProjectStore {
     },
     async saveSandbox(projectId, sandboxId, previewUrl) {
       await db.update(projects).set({ sandboxId, ...(previewUrl ? { previewUrl } : {}) }).where(eq(projects.id, projectId));
+    },
+    async history(projectId, excludeRunId) {
+      const rows = await db
+        .select({ role: messages.role, content: messages.content })
+        .from(messages)
+        .where(and(eq(messages.projectId, projectId), or(isNull(messages.runId), ne(messages.runId, excludeRunId))))
+        .orderBy(desc(messages.createdAt))
+        .limit(HISTORY_LIMIT);
+      return rows.reverse().map((row): ChatMessage => ({ role: row.role, content: [{ type: "text", text: row.content }] }));
     },
   };
 }

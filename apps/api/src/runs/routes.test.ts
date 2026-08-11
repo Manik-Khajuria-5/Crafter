@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { messages } from "@crafter/db";
+import { messages, runs } from "@crafter/db";
+import { eq } from "drizzle-orm";
 import { createHarness, type Harness } from "../testing/harness";
 
 let harness: Harness;
@@ -55,5 +56,25 @@ describe("one live run per project", () => {
     harness.queue.failWith = new Error("redis down");
     await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "one" });
     expect(await harness.lock.holder(projectId)).toBeNull();
+  });
+});
+
+describe("stop and follow-up", () => {
+  test("request a stop for an active run only", async () => {
+    const run = (await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "one" })).body.run;
+    const stops: string[] = [];
+    await harness.control.onStop(run.id, () => stops.push(run.id));
+    expect((await harness.call("bob", "POST", `/runs/${run.id}/stop`)).status).toBe(404);
+    expect((await harness.call("alice", "POST", `/runs/${run.id}/stop`)).status).toBe(202);
+    expect(stops).toEqual([run.id]);
+    await harness.db.update(runs).set({ status: "STOPPED" }).where(eq(runs.id, run.id));
+    expect((await harness.call("alice", "POST", `/runs/${run.id}/stop`)).status).toBe(409);
+  });
+
+  test("queue later prompts on a project as follow-ups", async () => {
+    const first = (await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "one" })).body.run;
+    await harness.lock.release(projectId, first.id);
+    await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: "make it blue" });
+    expect(harness.queue.jobs.map((job) => [job.kind, job.prompt])).toEqual([["start", "one"], ["followup", "make it blue"]]);
   });
 });

@@ -12,7 +12,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const events: AgentEvent[] = [];
   const created: Sandbox[] = [];
   const deps: ProcessDeps = {
-    projects: { sandboxState: async () => ({ sandboxId: "dead" }), saveSandbox: async (...args) => void saved.push(args) },
+    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
       connect: async () => Promise.reject(new Error("not found")),
       create: async () => created[created.push(ready()) - 1]!,
@@ -25,4 +25,20 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   expect(created).toHaveLength(1);
   expect(saved).toEqual([["p1", "fresh", null]]);
   expect(events.at(-1)).toEqual({ type: "run_failed", error: "no model configured" });
+});
+
+test("a run stopped before it starts never boots a sandbox", async () => {
+  const events: AgentEvent[] = [];
+  const controller = new AbortController();
+  controller.abort();
+  const fail = () => Promise.reject(new Error("should not boot"));
+  await processRun(job, {
+    projects: { sandboxState: fail, saveSandbox: fail, history: fail },
+    sandboxes: { connect: fail, create: fail },
+    registry: { forRole: () => { throw new Error("unused"); } },
+    onEvent: (event) => void events.push(event),
+    logger: createLogger("worker-test", { level: "silent" }),
+    signal: controller.signal,
+  });
+  expect(events).toEqual([{ type: "run_stopped", reason: "stopped before it started" }]);
 });

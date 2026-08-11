@@ -1,4 +1,4 @@
-import type { ProjectLock } from "@crafter/queue";
+import type { ProjectLock, RunControl } from "@crafter/queue";
 import { isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
@@ -14,6 +14,7 @@ export type RunRouteDeps = {
   runs: RunRepository;
   queue: RunQueue;
   lock: ProjectLock;
+  control: RunControl;
   bus: EventBus;
   events: EventRepository;
   resolveSession: SessionResolver;
@@ -22,7 +23,7 @@ export type RunRouteDeps = {
 
 const id = t.String({ format: "uuid" });
 
-export const runRoutes = ({ projects, runs, queue, lock, bus, events, resolveSession, logger }: RunRouteDeps) =>
+export const runRoutes = ({ projects, runs, queue, lock, control, bus, events, resolveSession, logger }: RunRouteDeps) =>
   new Elysia()
     .use(sessionGuard(resolveSession))
     .post(
@@ -30,6 +31,7 @@ export const runRoutes = ({ projects, runs, queue, lock, bus, events, resolveSes
       async ({ user, params, body, set }) => {
         const project = await projects.get(user.id, params.id);
         if (!project) throw notFound("project");
+        const kind = (await runs.list(project.id)).length > 0 ? "followup" : "start";
         const runId = crypto.randomUUID();
         if (!(await lock.acquire(project.id, runId))) {
           throw conflict(`a run is already in progress for this project: ${await lock.holder(project.id)}`);
@@ -42,7 +44,7 @@ export const runRoutes = ({ projects, runs, queue, lock, bus, events, resolveSes
           throw error;
         }
         try {
-          await queue.enqueue({ runId: run.id, projectId: project.id, prompt: body.prompt, kind: "start" });
+          await queue.enqueue({ runId: run.id, projectId: project.id, prompt: body.prompt, kind });
         } catch (error) {
           logger.error({ err: error, runId: run.id }, "failed to enqueue run");
           await runs.markFailed(run.id, "could not schedule the run");
@@ -78,6 +80,18 @@ export const runRoutes = ({ projects, runs, queue, lock, bus, events, resolveSes
         return new Response(stream, { headers: SSE_HEADERS });
       },
       { params: t.Object({ id }), query: t.Object({ after: t.Optional(t.String()) }) },
+    )
+    .post(
+      "/runs/:id/stop",
+      async ({ user, params, set }) => {
+        const run = await runs.getOwned(user.id, params.id);
+        if (!run) throw notFound("run");
+        if (isTerminal(run.status)) throw conflict(`run already ${run.status.toLowerCase()}`);
+        await control.requestStop(run.id);
+        set.status = 202;
+        return { stopping: true };
+      },
+      { params: t.Object({ id }) },
     )
     .get(
       "/runs/:id",

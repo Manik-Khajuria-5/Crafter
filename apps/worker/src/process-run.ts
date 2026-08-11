@@ -1,4 +1,4 @@
-import { runBuild, type BuildOutcome, type EventSink, type ProviderRegistry, type Sandbox } from "@crafter/agents";
+import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type Sandbox } from "@crafter/agents";
 import type { Logger, RunJob } from "@crafter/shared";
 
 export type ProjectSandboxState = { sandboxId: string | null };
@@ -6,6 +6,7 @@ export type ProjectSandboxState = { sandboxId: string | null };
 export interface ProjectStore {
   sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
   saveSandbox(projectId: string, sandboxId: string, previewUrl: string | null): Promise<void>;
+  history(projectId: string, excludeRunId: string): Promise<ChatMessage[]>;
 }
 
 export interface SandboxProvider {
@@ -41,10 +42,16 @@ async function acquireSandbox(job: RunJob, deps: ProcessDeps): Promise<Sandbox> 
 }
 
 export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildOutcome | undefined> {
+  if (deps.signal?.aborted) {
+    await deps.onEvent({ type: "run_stopped", reason: "stopped before it started" });
+    return undefined;
+  }
   try {
     const sandbox = await acquireSandbox(job, deps);
+    const history = job.kind === "followup" ? await deps.projects.history(job.projectId, job.runId) : [];
     const outcome = await runBuild(job.prompt, {
       sandbox,
+      history,
       registry: deps.registry,
       onEvent: deps.onEvent,
       ...(deps.signal ? { signal: deps.signal } : {}),

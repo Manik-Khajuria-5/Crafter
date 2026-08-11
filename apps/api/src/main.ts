@@ -1,5 +1,5 @@
 import { createDb } from "@crafter/db";
-import { RedisProjectLock, createRedis, createRunQueue } from "@crafter/queue";
+import { RedisProjectLock, RedisRunControl, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
@@ -33,6 +33,7 @@ const app = createApp({
   runs: createRunRepository(database.db),
   queue: runQueue.producer,
   lock: new RedisProjectLock(redis),
+  control: new RedisRunControl(redis, createRedis(env.REDIS_URL)),
   bus: new RedisEventBus(subscriber),
   events: createEventRepository(database.db),
 }).listen(env.PORT);
