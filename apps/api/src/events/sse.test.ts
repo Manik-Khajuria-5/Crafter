@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { events, runs } from "@crafter/db";
-import { envelope, type AgentEvent, type LiveMessage } from "@crafter/shared";
+import { envelope, type AgentEvent } from "@crafter/shared";
 import { eq } from "drizzle-orm";
-import { createHarness, type Harness } from "../testing/harness";
+import { createHarness, readMessages, type Harness } from "../testing/harness";
 import { formatSse, parseLastEventId } from "./sse";
 
 let harness: Harness;
@@ -24,23 +24,6 @@ function open(headers: Record<string, string> = {}, query = "") {
   return harness.app.handle(
     new Request(`http://api.test/runs/${runId}/events${query}`, { headers: { authorization: "Bearer alice", ...headers } }),
   );
-}
-
-async function readMessages(response: Response, count: number): Promise<{ id?: number; message: LiveMessage }[]> {
-  const reader = response.body!.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  const frames = () => text.split("\n\n").filter((frame) => frame.includes("data: "));
-  while (frames().length < count) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    text += decoder.decode(value);
-  }
-  await reader.cancel();
-  return frames().map((frame) => {
-    const id = /^id: (\d+)$/m.exec(frame)?.[1];
-    return { ...(id ? { id: Number(id) } : {}), message: JSON.parse(/^data: (.*)$/m.exec(frame)![1]!) };
-  });
 }
 
 const started: AgentEvent = { type: "run_started", prompt: "go" };

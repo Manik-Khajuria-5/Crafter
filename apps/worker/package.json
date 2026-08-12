@@ -20,6 +20,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@crafter/api": "workspace:*",
     "@crafter/config": "workspace:*"
   }
 }

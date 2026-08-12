@@ -1,7 +1,7 @@
 import { users, type Database, type DbHandle } from "@crafter/db";
 import { MemoryProjectLock, MemoryRunControl } from "@crafter/queue";
 import { createTestDb } from "@crafter/db/testing";
-import { createLogger } from "@crafter/shared";
+import { createLogger, type LiveMessage } from "@crafter/shared";
 import { createApp, type AppOptions } from "../app";
 import { fakeSessions, type SessionUser } from "../auth/guard";
 import { MemoryEventBus } from "../events/bus";
@@ -49,4 +49,21 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
   }
 
   return { app, db: handle.db, queue, lock, control, bus, call, close: () => handle.close() };
+}
+
+export async function readMessages(response: Response, count: number): Promise<{ id?: number; message: LiveMessage }[]> {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  const frames = () => text.split("\n\n").filter((frame) => frame.includes("data: "));
+  while (frames().length < count) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value);
+  }
+  await reader.cancel();
+  return frames().map((frame) => {
+    const id = /^id: (\d+)$/m.exec(frame)?.[1];
+    return { ...(id ? { id: Number(id) } : {}), message: JSON.parse(/^data: (.*)$/m.exec(frame)![1]!) };
+  });
 }
