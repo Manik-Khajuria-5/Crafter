@@ -21,8 +21,12 @@ export type BuildDeps = {
 
 export type BuildOutcome = { result: RepairResult; previewUrl: string };
 
-function finalEvent(result: RepairResult, previewUrl: string) {
-  if (result.status === "aborted") return { type: "run_stopped" as const, reason: "stopped by user" };
+function stopReason(signal: AbortSignal | undefined): string {
+  return typeof signal?.reason === "string" ? signal.reason : "stopped by user";
+}
+
+function finalEvent(result: RepairResult, previewUrl: string, signal: AbortSignal | undefined) {
+  if (result.status === "aborted") return { type: "run_stopped" as const, reason: stopReason(signal) };
   if (result.status === "completed" && result.errors.length === 0) {
     return { type: "run_completed" as const, summary: result.text, previewUrl };
   }
@@ -56,6 +60,6 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
       ...(deps.signal ? { signal: deps.signal } : {}),
     },
   });
-  await deps.onEvent(finalEvent(result, previewUrl));
+  await deps.onEvent(finalEvent(result, previewUrl, deps.signal));
   return { result, previewUrl };
 }

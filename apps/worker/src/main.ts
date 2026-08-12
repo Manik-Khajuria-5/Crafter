@@ -1,13 +1,14 @@
 import { ProviderRegistry } from "@crafter/agents";
-import { createDb } from "@crafter/db";
+import { createDb, runs } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createRedis } from "@crafter/queue";
-import { RUN_QUEUE, commonEnv, createLogger, loadEnv, runJobSchema } from "@crafter/shared";
-import { Worker } from "bullmq";
+import { commonEnv, createLogger, isTerminal, loadEnv } from "@crafter/shared";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
 import { processRun } from "./process-run";
 import { createProjectStore, e2bSandboxes } from "./stores";
+import { createRunWorker } from "./worker";
 
 const env = loadEnv({
   ...commonEnv,
@@ -16,36 +17,55 @@ const env = loadEnv({
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(4),
+  WORKER_SHUTDOWN_GRACE_MS: z.coerce.number().int().nonnegative().default(25_000),
 });
 
 const logger = createLogger("worker");
 const database = createDb(env.DATABASE_URL);
 const connection = createRedis(env.REDIS_URL);
 const publisher = createRedis(env.REDIS_URL);
+const subscriber = createRedis(env.REDIS_URL);
 const registry = ProviderRegistry.fromEnv();
 const projects = createProjectStore(database.db);
 const sandboxes = e2bSandboxes(env.E2B_API_KEY, env.E2B_TEMPLATE);
 const lock = new RedisProjectLock(connection);
-const control = new RedisRunControl(publisher, createRedis(env.REDIS_URL));
+const control = new RedisRunControl(publisher, subscriber);
+const sinkFor = (runId: string, projectId: string) => createEventSink({ db: database.db, publisher, runId, projectId });
 
-const worker = new Worker(
-  RUN_QUEUE,
-  async (job) => {
-    const data = runJobSchema.parse(job.data);
-    const runLogger = logger.child({ runId: data.runId });
-    const held = holdProjectLock(lock, data.projectId, data.runId, runLogger);
+const { shutdown } = createRunWorker({
+  connection,
+  concurrency: env.WORKER_CONCURRENCY,
+  graceMs: env.WORKER_SHUTDOWN_GRACE_MS,
+  logger,
+  async handle(job, signal) {
+    const runLogger = logger.child({ runId: job.runId });
+    const held = holdProjectLock(lock, job.projectId, job.runId, runLogger);
     const abort = new AbortController();
-    const unwatch = await control.onStop(data.runId, () => abort.abort());
+    signal.addEventListener("abort", () => abort.abort(signal.reason), { once: true });
+    const unwatch = await control.onStop(job.runId, () => abort.abort());
     try {
-      const onEvent = await createEventSink({ db: database.db, publisher, runId: data.runId, projectId: data.projectId });
-      await processRun(data, { projects, sandboxes, registry, onEvent, logger: runLogger, signal: abort.signal });
+      const onEvent = await sinkFor(job.runId, job.projectId);
+      await processRun(job, { projects, sandboxes, registry, onEvent, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();
       await held.release();
     }
   },
-  { connection, concurrency: env.WORKER_CONCURRENCY },
-);
+  async onJobLost(job, error) {
+    const [run] = await database.db.select({ status: runs.status }).from(runs).where(eq(runs.id, job.runId));
+    if (run && !isTerminal(run.status)) await (await sinkFor(job.runId, job.projectId))({ type: "run_failed", error: `worker lost the run: ${error.message}` });
+    await lock.release(job.projectId, job.runId);
+  },
+});
 
-worker.on("failed", (job, error) => logger.error({ err: error, jobId: job?.id }, "job failed"));
 logger.info({ concurrency: env.WORKER_CONCURRENCY }, "worker started");
+
+const stop = async (signal: string) => {
+  logger.info({ signal }, "shutting down");
+  await shutdown();
+  for (const client of [connection, publisher, subscriber]) client.disconnect();
+  await database.close();
+  process.exit(0);
+};
+process.once("SIGTERM", () => void stop("SIGTERM"));
+process.once("SIGINT", () => void stop("SIGINT"));
