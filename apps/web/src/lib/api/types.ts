@@ -1,0 +1,31 @@
+import type { RunStatus } from "@crafter/shared/client";
+
+export type User = { id: string; email: string; name: string };
+
+export type Project = {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string | null;
+  sandboxId: string | null;
+  previewUrl: string | null;
+  starred: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Run = {
+  id: string;
+  projectId: string;
+  status: RunStatus;
+  prompt: string;
+  summary: string | null;
+  error: string | null;
+  rounds: number;
+  finishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectInput = { name: string; description?: string };
+export type ProjectPatch = { name?: string; description?: string | null; starred?: boolean };
