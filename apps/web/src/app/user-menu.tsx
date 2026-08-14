@@ -1,0 +1,31 @@
+import { Link, useNavigate } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useSession } from "./session";
+
+export function UserMenu() {
+  const { user, pending, signOut } = useSession();
+  const navigate = useNavigate();
+  if (pending) return null;
+  if (!user) {
+    return (
+      <Link to="/sign-in" className={buttonVariants({ variant: "outline", size: "sm" })}>
+        Sign in
+      </Link>
+    );
+  }
+  const leave = async () => {
+    await signOut();
+    navigate("/", { replace: true });
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Link to="/projects" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        Projects
+      </Link>
+      <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
+      <Button variant="ghost" size="sm" onClick={() => void leave()}>
+        Sign out
+      </Button>
+    </div>
+  );
+}

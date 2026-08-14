@@ -3,6 +3,8 @@ import { SignInPage } from "@/routes/auth/sign-in";
 import { SignUpPage } from "@/routes/auth/sign-up";
 import { HomePage } from "@/routes/home";
 import { NotFoundPage } from "@/routes/not-found";
+import { ProjectsPage } from "@/routes/projects";
+import { GuestOnly, RequireAuth } from "./session";
 import { Shell } from "./shell";
 
 export const router = createBrowserRouter([
@@ -10,8 +12,14 @@ export const router = createBrowserRouter([
     element: <Shell />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "sign-in", element: <SignInPage /> },
-      { path: "sign-up", element: <SignUpPage /> },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: "sign-in", element: <SignInPage /> },
+          { path: "sign-up", element: <SignUpPage /> },
+        ],
+      },
+      { element: <RequireAuth />, children: [{ path: "projects", element: <ProjectsPage /> }] },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

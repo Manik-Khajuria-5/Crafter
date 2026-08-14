@@ -1,5 +1,6 @@
 import { Link, Outlet } from "react-router";
 import { ThemeToggle } from "./theme-toggle";
+import { UserMenu } from "./user-menu";
 
 export function Shell() {
   return (
@@ -8,7 +9,10 @@ export function Shell() {
         <Link to="/" className="font-semibold tracking-tight">
           Crafter
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <UserMenu />
+          <ThemeToggle />
+        </div>
       </header>
       <main className="flex flex-1 flex-col">
         <Outlet />
