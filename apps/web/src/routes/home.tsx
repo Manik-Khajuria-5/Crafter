@@ -1,8 +1,37 @@
+import { useNavigate } from "react-router";
+import { useSession } from "@/app/session";
+import { PromptBox } from "@/features/projects/prompt-box";
+import { PENDING_PROMPT_KEY, useStartProject } from "@/features/projects/start-project";
+
 export function HomePage() {
+  const navigate = useNavigate();
+  const { user } = useSession();
+  const start = useStartProject();
+
+  const submit = (prompt: string) => {
+    if (!user) {
+      sessionStorage.setItem(PENDING_PROMPT_KEY, prompt);
+      navigate("/sign-in?next=/");
+      return;
+    }
+    sessionStorage.removeItem(PENDING_PROMPT_KEY);
+    start.mutate(prompt, { onSuccess: ({ project }) => navigate(`/projects/${project.id}`) });
+  };
+
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">What do you want to build?</h1>
-      <p className="text-muted-foreground">Describe an app and Crafter will write it for you.</p>
+    <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-4 text-center">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-4xl font-semibold tracking-tight">What do you want to build?</h1>
+        <p className="text-muted-foreground">Describe an app and Crafter will write it for you.</p>
+      </div>
+      <PromptBox
+        initial={sessionStorage.getItem(PENDING_PROMPT_KEY) ?? ""}
+        pending={start.isPending}
+        placeholder="A habit tracker with streaks and a weekly chart…"
+        submitLabel="Build it"
+        onSubmit={submit}
+      />
+      {start.error ? <p className="text-sm text-destructive">{start.error.message}</p> : null}
     </section>
   );
 }

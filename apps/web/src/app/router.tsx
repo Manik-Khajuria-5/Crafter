@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router";
 import { SignInPage } from "@/routes/auth/sign-in";
 import { SignUpPage } from "@/routes/auth/sign-up";
+import { BuilderPage } from "@/routes/builder";
 import { HomePage } from "@/routes/home";
 import { NotFoundPage } from "@/routes/not-found";
 import { ProjectsPage } from "@/routes/projects";
@@ -19,7 +20,13 @@ export const router = createBrowserRouter([
           { path: "sign-up", element: <SignUpPage /> },
         ],
       },
-      { element: <RequireAuth />, children: [{ path: "projects", element: <ProjectsPage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: "projects", element: <ProjectsPage /> },
+          { path: "projects/:projectId", element: <BuilderPage /> },
+        ],
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
