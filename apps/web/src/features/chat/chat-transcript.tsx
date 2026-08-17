@@ -1,0 +1,36 @@
+import { useEffect, useRef } from "react";
+import { Markdown } from "@/components/markdown";
+import { cn } from "@/lib/cn";
+import type { TranscriptEntry } from "./transcript";
+
+function Entry({ entry }: { entry: TranscriptEntry }) {
+  if (entry.role === "user") {
+    return <div className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">{entry.text}</div>;
+  }
+  if (entry.role === "error") {
+    return (
+      <div role="alert" className="rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive">
+        {entry.text}
+      </div>
+    );
+  }
+  return <Markdown text={entry.text} className={cn(entry.streaming && "after:animate-pulse after:content-['▍']")} />;
+}
+
+export function ChatTranscript({ entries }: { entries: TranscriptEntry[] }) {
+  const end = useRef<HTMLDivElement>(null);
+  const last = entries.at(-1);
+
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [entries.length, last?.text]);
+
+  return (
+    <div className="flex flex-col gap-4 p-4" aria-live="polite">
+      {entries.map((entry) => (
+        <Entry key={entry.key} entry={entry} />
+      ))}
+      <div ref={end} />
+    </div>
+  );
+}

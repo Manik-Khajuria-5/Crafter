@@ -1,11 +1,14 @@
 import { useParams } from "react-router";
+import { ChatTranscript } from "@/features/chat/chat-transcript";
+import { buildTranscript } from "@/features/chat/transcript";
 import { BuilderLayout } from "@/features/builder/builder-layout";
 import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
 
 export function BuilderPage() {
   const { projectId = "" } = useParams();
-  const { project, feed, latest, previewUrl } = useBuilder(projectId);
+  const { project, runs, feed, latest, previewUrl } = useBuilder(projectId);
+  const transcript = buildTranscript(runs.data ?? [], feed);
 
   return (
     <BuilderLayout
@@ -15,7 +18,11 @@ export function BuilderPage() {
           {latest ? <StatusBadge status={feed.status} /> : null}
         </>
       }
-      chat={<div className="flex-1 overflow-y-auto p-4 text-sm text-muted-foreground">{latest?.prompt}</div>}
+      chat={
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ChatTranscript entries={transcript} />
+        </div>
+      }
       preview={
         previewUrl ? (
           <iframe title="Preview" src={previewUrl} className="h-full w-full border-0 bg-white" />
