@@ -1,0 +1,26 @@
+import type { RunStatus } from "@crafter/shared/client";
+import { cn } from "@/lib/cn";
+
+const LABELS: Record<RunStatus, string> = {
+  IN_PROGRESS: "Building",
+  CLARIFICATION_NEEDED: "Needs your answer",
+  AWAITING_DESIGN_SELECTION: "Pick a design",
+  AWAITING_UI_PREFERENCE: "Needs your input",
+  COMPLETED: "Ready",
+  FAILED: "Failed",
+  STOPPED: "Stopped",
+};
+
+const TONES: Partial<Record<RunStatus, string>> = {
+  IN_PROGRESS: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  COMPLETED: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  FAILED: "bg-destructive/15 text-destructive",
+};
+
+export function StatusBadge({ status }: { status: RunStatus }) {
+  return (
+    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", TONES[status] ?? "bg-muted text-muted-foreground")}>
+      {LABELS[status]}
+    </span>
+  );
+}
