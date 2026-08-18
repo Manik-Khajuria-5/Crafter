@@ -27,18 +27,20 @@ test("orders runs oldest first and streams the live one", () => {
     events: [
       envelope(1, "r3", { type: "assistant_text", text: "Adding dark mode" }),
       envelope(2, "r3", { type: "tool_call", callId: "c1", name: "write_file", input: {} }),
-      envelope(3, "r3", { type: "assistant_text", text: "  " }),
+      envelope(3, "r3", { type: "tool_result", callId: "c1", name: "write_file", ok: true, output: "wrote" }),
+      envelope(4, "r3", { type: "assistant_text", text: "  " }),
     ],
     draft: "Almost",
   };
   const transcript = buildTranscript([live, failed, older], feed);
-  expect(transcript.map((entry) => [entry.role, entry.text])).toEqual([
+  expect(transcript.map((entry) => [entry.role, entry.role === "tool" ? entry.call.output : entry.text])).toEqual([
     ["user", "prompt r1"],
     ["assistant", "Built the todo list"],
     ["user", "prompt r2"],
     ["error", "sandbox died"],
     ["user", "prompt r3"],
     ["assistant", "Adding dark mode"],
+    ["tool", "wrote"],
     ["assistant", "Almost"],
   ]);
   expect(transcript.at(-1)).toMatchObject({ streaming: true });

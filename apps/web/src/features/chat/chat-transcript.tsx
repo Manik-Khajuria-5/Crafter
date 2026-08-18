@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Markdown } from "@/components/markdown";
+import { ToolCard } from "@/features/feed/tool-card";
 import { cn } from "@/lib/cn";
 import type { TranscriptEntry } from "./transcript";
 
@@ -7,6 +8,7 @@ function Entry({ entry }: { entry: TranscriptEntry }) {
   if (entry.role === "user") {
     return <div className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">{entry.text}</div>;
   }
+  if (entry.role === "tool") return <ToolCard call={entry.call} />;
   if (entry.role === "error") {
     return (
       <div role="alert" className="rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive">
@@ -23,7 +25,7 @@ export function ChatTranscript({ entries }: { entries: TranscriptEntry[] }) {
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
-  }, [entries.length, last?.text]);
+  }, [entries.length, last]);
 
   return (
     <div className="flex flex-col gap-4 p-4" aria-live="polite">

@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 import { ChatTranscript } from "@/features/chat/chat-transcript";
 import { buildTranscript } from "@/features/chat/transcript";
+import { StatusLine } from "@/features/feed/status-line";
 import { BuilderLayout } from "@/features/builder/builder-layout";
 import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
@@ -23,6 +24,7 @@ export function BuilderPage() {
           <ChatTranscript entries={transcript} />
         </div>
       }
+      status={<StatusLine feed={feed} />}
       preview={
         previewUrl ? (
           <iframe title="Preview" src={previewUrl} className="h-full w-full border-0 bg-white" />

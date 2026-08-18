@@ -1,10 +1,12 @@
+import type { ToolCall } from "@/features/feed/tool-card";
 import type { RunFeed } from "@/features/run/events-reducer";
 import type { Run } from "@/lib/api/types";
 
 export type TranscriptEntry =
   | { key: string; role: "user"; text: string }
   | { key: string; role: "assistant"; text: string; streaming?: boolean }
-  | { key: string; role: "error"; text: string };
+  | { key: string; role: "error"; text: string }
+  | { key: string; role: "tool"; call: ToolCall };
 
 function pastRun(run: Run): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [{ key: `${run.id}:prompt`, role: "user", text: run.prompt }];
@@ -15,7 +17,15 @@ function pastRun(run: Run): TranscriptEntry[] {
 
 function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [{ key: `${run.id}:prompt`, role: "user", text: run.prompt }];
+  const calls = new Map<string, ToolCall>();
   for (const { id, event } of feed.events) {
+    if (event.type === "tool_call") {
+      const call: ToolCall = { callId: event.callId, name: event.name, input: event.input };
+      calls.set(event.callId, call);
+      entries.push({ key: `${run.id}:${id}`, role: "tool", call });
+    }
+    const call = event.type === "tool_result" ? calls.get(event.callId) : undefined;
+    if (call && event.type === "tool_result") Object.assign(call, { ok: event.ok, output: event.output });
     if (event.type === "assistant_text" && event.text.trim()) entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.text });
     if (event.type === "run_failed") entries.push({ key: `${run.id}:${id}`, role: "error", text: event.error });
   }
