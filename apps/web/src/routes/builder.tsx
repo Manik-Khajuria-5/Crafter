@@ -1,4 +1,6 @@
 import { useParams } from "react-router";
+import { ErrorState, LoadingState } from "@/components/states";
+import { ApiError } from "@/lib/api/client";
 import { BuilderLayout } from "@/features/builder/builder-layout";
 import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
@@ -9,12 +11,17 @@ export function BuilderPage() {
   const { projectId = "" } = useParams();
   const builder = useBuilder(projectId);
   const { project, feed, latest, previewUrl } = builder;
+  if (project.isPending) return <LoadingState label="Opening project…" />;
+  if (project.error) {
+    const missing = project.error instanceof ApiError && project.error.status === 404;
+    return <ErrorState title={missing ? "Project not found" : "Could not open the project"} error={project.error} onRetry={missing ? undefined : () => void project.refetch()} />;
+  }
 
   return (
     <BuilderLayout
       header={
         <>
-          <h1 className="truncate text-sm font-semibold">{project.data?.name ?? "Loading…"}</h1>
+          <h1 className="truncate text-sm font-semibold">{project.data.name}</h1>
           {latest ? <StatusBadge status={feed.status} /> : null}
         </>
       }

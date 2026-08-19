@@ -5,12 +5,14 @@ import { BuilderPage } from "@/routes/builder";
 import { HomePage } from "@/routes/home";
 import { NotFoundPage } from "@/routes/not-found";
 import { ProjectsPage } from "@/routes/projects";
+import { RouteError } from "./route-error";
 import { GuestOnly, RequireAuth } from "./session";
 import { Shell } from "./shell";
 
 export const router = createBrowserRouter([
   {
     element: <Shell />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <HomePage /> },
       {

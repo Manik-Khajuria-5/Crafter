@@ -1,10 +1,11 @@
 import { Link } from "react-router";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { buttonVariants } from "@/components/ui/button";
 import { ProjectCard } from "@/features/projects/project-card";
 import { useProjects } from "@/features/projects/queries";
 
 export function ProjectsPage() {
-  const { data: projects, isPending, error } = useProjects();
+  const { data: projects, isPending, error, refetch } = useProjects();
   const sorted = [...(projects ?? [])].sort((a, b) => Number(b.starred) - Number(a.starred));
 
   return (
@@ -15,8 +16,19 @@ export function ProjectsPage() {
           New project
         </Link>
       </div>
-      {isPending ? <p className="text-sm text-muted-foreground">Loading projects…</p> : null}
-      {error ? <p className="text-sm text-destructive">{error.message}</p> : null}
+      {isPending ? <LoadingState label="Loading projects…" /> : null}
+      {error ? <ErrorState title="Could not load projects" error={error} onRetry={() => void refetch()} /> : null}
+      {projects?.length === 0 ? (
+        <EmptyState
+          title="No projects yet"
+          description="Describe the app you want and Crafter will build the first version."
+          action={
+            <Link to="/" className={buttonVariants({ size: "sm" })}>
+              Start building
+            </Link>
+          }
+        />
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((project) => (
           <ProjectCard key={project.id} project={project} />

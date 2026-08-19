@@ -27,6 +27,10 @@ export function ChatTranscript({ entries }: { entries: TranscriptEntry[] }) {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [entries.length, last]);
 
+  if (entries.length === 0) {
+    return <p className="p-4 text-sm text-muted-foreground">Describe what to build or change below.</p>;
+  }
+
   return (
     <div className="flex flex-col gap-4 p-4" aria-live="polite">
       {entries.map((entry) => (
