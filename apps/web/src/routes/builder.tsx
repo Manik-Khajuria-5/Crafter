@@ -1,16 +1,14 @@
 import { useParams } from "react-router";
-import { ChatTranscript } from "@/features/chat/chat-transcript";
-import { buildTranscript } from "@/features/chat/transcript";
-import { StatusLine } from "@/features/feed/status-line";
-import { PreviewPanel } from "@/features/preview/preview-panel";
 import { BuilderLayout } from "@/features/builder/builder-layout";
 import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
+import { ChatPanel } from "@/features/chat/chat-panel";
+import { PreviewPanel } from "@/features/preview/preview-panel";
 
 export function BuilderPage() {
   const { projectId = "" } = useParams();
-  const { project, runs, feed, latest, previewUrl } = useBuilder(projectId);
-  const transcript = buildTranscript(runs.data ?? [], feed);
+  const builder = useBuilder(projectId);
+  const { project, feed, latest, previewUrl } = builder;
 
   return (
     <BuilderLayout
@@ -20,12 +18,7 @@ export function BuilderPage() {
           {latest ? <StatusBadge status={feed.status} /> : null}
         </>
       }
-      chat={
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ChatTranscript entries={transcript} />
-        </div>
-      }
-      status={<StatusLine feed={feed} />}
+      chat={<ChatPanel projectId={projectId} builder={builder} />}
       preview={<PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />}
     />
   );
