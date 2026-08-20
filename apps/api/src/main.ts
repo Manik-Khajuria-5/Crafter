@@ -8,6 +8,7 @@ import { RedisEventBus } from "./events/bus";
 import { createEventRepository } from "./events/repository";
 import { createProjectRepository } from "./projects/repository";
 import { createRunRepository } from "./runs/repository";
+import { E2BWorkspaces } from "./workspace/e2b";
 
 const env = loadApiEnv();
 const logger = createLogger("api");
@@ -36,6 +37,7 @@ const app = createApp({
   control: new RedisRunControl(redis, createRedis(env.REDIS_URL)),
   bus: new RedisEventBus(subscriber),
   events: createEventRepository(database.db),
+  ...(env.E2B_API_KEY ? { workspaces: new E2BWorkspaces(env.E2B_API_KEY) } : {}),
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
 
