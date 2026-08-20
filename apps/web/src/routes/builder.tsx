@@ -4,6 +4,8 @@ import { ApiError } from "@/lib/api/client";
 import { BuilderLayout } from "@/features/builder/builder-layout";
 import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
+import { WorkspaceTabs } from "@/features/builder/workspace-tabs";
+import { CodePanel } from "@/features/code/code-panel";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { PreviewPanel } from "@/features/preview/preview-panel";
 
@@ -26,7 +28,13 @@ export function BuilderPage() {
         </>
       }
       chat={<ChatPanel projectId={projectId} builder={builder} />}
-      preview={<PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />}
+      preview={
+        <WorkspaceTabs
+          render={(tab) =>
+            tab === "code" ? <CodePanel projectId={projectId} /> : <PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />
+          }
+        />
+      }
     />
   );
 }

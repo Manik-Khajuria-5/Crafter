@@ -1,4 +1,4 @@
-import type { Project, ProjectInput, ProjectPatch, Run, User } from "./types";
+import type { Project, ProjectInput, ProjectPatch, Run, User, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -50,6 +50,11 @@ export function createApiClient(options: ApiClientOptions) {
       update: async (id: string, patch: ProjectPatch) =>
         (await request<{ project: Project }>("PATCH", projectPath(id), patch)).project,
       remove: (id: string) => request<void>("DELETE", projectPath(id)),
+    },
+    files: {
+      list: async (projectId: string) => (await request<{ files: WorkspaceFile[] }>("GET", `${projectPath(projectId)}/files`)).files,
+      read: async (projectId: string, path: string) =>
+        (await request<{ content: string }>("GET", `${projectPath(projectId)}/files/content?path=${encodeURIComponent(path)}`)).content,
     },
     runs: {
       list: async (projectId: string) => (await request<{ runs: Run[] }>("GET", `${projectPath(projectId)}/runs`)).runs,
