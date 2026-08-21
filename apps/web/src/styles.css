@@ -44,3 +44,26 @@
 body {
   @apply bg-background text-foreground antialiased;
 }
+
+.code-view pre {
+  min-height: 100%;
+  padding: 1rem;
+  counter-reset: line;
+}
+
+.code-view .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2.5rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+.dark .code-view .shiki,
+.dark .code-view .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
