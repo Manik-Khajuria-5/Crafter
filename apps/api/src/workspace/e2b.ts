@@ -5,6 +5,9 @@ export const PROJECT_ROOT = "/home/user/app";
 
 const LIST_FILES = "git ls-files -z --cached --others --exclude-standard | xargs -0 -r stat --format='%s %n'";
 
+const WORKING_DIFF = "git add -A -N . && git -c core.quotepath=off diff HEAD";
+const commitDiff = (sha: string) => `git -c core.quotepath=off show --format= ${sha}`;
+
 export function parseListing(stdout: string): WorkspaceFile[] {
   return stdout
     .split("\n")
@@ -31,6 +34,12 @@ export class E2BWorkspaces implements WorkspaceGateway {
     const sandbox = await this.connect(sandboxId);
     const result = await sandbox.commands.run(LIST_FILES, { cwd: PROJECT_ROOT, timeoutMs: 15_000 });
     return parseListing(result.stdout);
+  }
+
+  async diff(sandboxId: string, commit?: string): Promise<string> {
+    const sandbox = await this.connect(sandboxId);
+    const result = await sandbox.commands.run(commit ? commitDiff(commit) : WORKING_DIFF, { cwd: PROJECT_ROOT, timeoutMs: 15_000 });
+    return result.stdout;
   }
 
   async read(sandboxId: string, path: string): Promise<string> {

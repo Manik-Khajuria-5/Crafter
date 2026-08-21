@@ -2,7 +2,7 @@ import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
 import { HttpError, badRequest, notFound } from "../http/errors";
 import type { ProjectRepository } from "../projects/repository";
-import { WorkspaceFileMissingError, WorkspaceUnavailableError, cleanPath, type WorkspaceGateway } from "./gateway";
+import { COMMIT_SHA, WorkspaceFileMissingError, WorkspaceUnavailableError, cleanPath, type WorkspaceGateway } from "./gateway";
 
 export type WorkspaceRouteDeps = { projects: ProjectRepository; workspaces: WorkspaceGateway; resolveSession: SessionResolver };
 
@@ -38,4 +38,12 @@ export const workspaceRoutes = ({ projects, workspaces, resolveSession }: Worksp
         return { path, content: await withWorkspace(() => workspaces.read(sandboxId, path)) };
       },
       { params: t.Object({ id: t.String({ format: "uuid" }) }), query: t.Object({ path: t.String({ minLength: 1 }) }) },
+    )
+    .get(
+      "/diff",
+      async ({ sandboxId, query }) => {
+        if (query.commit && !COMMIT_SHA.test(query.commit)) throw badRequest("commit must be a git sha");
+        return { diff: await withWorkspace(() => workspaces.diff(sandboxId, query.commit)) };
+      },
+      { params: t.Object({ id: t.String({ format: "uuid" }) }), query: t.Object({ commit: t.Optional(t.String()) }) },
     );

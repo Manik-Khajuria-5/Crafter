@@ -42,6 +42,16 @@ describe("workspace routes", () => {
     expect((await harness.call("alice", "GET", `/projects/${id}/files/content?path=../etc/passwd`)).status).toBe(400);
   });
 
+  test("return working tree and per commit diffs", async () => {
+    workspaces.put("sbx-1", {});
+    workspaces.diffs.set("sbx-1:working", "diff --git a/a.ts b/a.ts");
+    workspaces.diffs.set("sbx-1:abc1234", "diff --git a/b.ts b/b.ts");
+    const id = await projectWithSandbox();
+    expect((await harness.call("alice", "GET", `/projects/${id}/files/diff`)).body.diff).toBe("diff --git a/a.ts b/a.ts");
+    expect((await harness.call("alice", "GET", `/projects/${id}/files/diff?commit=abc1234`)).body.diff).toBe("diff --git a/b.ts b/b.ts");
+    expect((await harness.call("alice", "GET", `/projects/${id}/files/diff?commit=HEAD;rm`)).status).toBe(400);
+  });
+
   test("explain when there is no sandbox or it is gone", async () => {
     const empty = await projectWithSandbox(null);
     expect((await harness.call("alice", "GET", `/projects/${empty}/files`)).body.error.code).toBe("no_workspace");

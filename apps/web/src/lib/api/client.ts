@@ -55,6 +55,8 @@ export function createApiClient(options: ApiClientOptions) {
       list: async (projectId: string) => (await request<{ files: WorkspaceFile[] }>("GET", `${projectPath(projectId)}/files`)).files,
       read: async (projectId: string, path: string) =>
         (await request<{ content: string }>("GET", `${projectPath(projectId)}/files/content?path=${encodeURIComponent(path)}`)).content,
+      diff: async (projectId: string, commit?: string) =>
+        (await request<{ diff: string }>("GET", `${projectPath(projectId)}/files/diff${commit ? `?commit=${commit}` : ""}`)).diff,
     },
     runs: {
       list: async (projectId: string) => (await request<{ runs: Run[] }>("GET", `${projectPath(projectId)}/runs`)).runs,

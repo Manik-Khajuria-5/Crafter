@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type WorkspaceTab = "preview" | "code";
+export type WorkspaceTab = "preview" | "code" | "changes";
 
 const TABS: { id: WorkspaceTab; label: string }[] = [
   { id: "preview", label: "Preview" },
   { id: "code", label: "Code" },
+  { id: "changes", label: "Changes" },
 ];
 
 export function WorkspaceTabs({ render }: { render: (tab: WorkspaceTab) => ReactNode }) {

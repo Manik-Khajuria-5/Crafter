@@ -6,6 +6,7 @@ import { StatusBadge } from "@/features/builder/status-badge";
 import { useBuilder } from "@/features/builder/use-builder";
 import { WorkspaceTabs } from "@/features/builder/workspace-tabs";
 import { CodePanel } from "@/features/code/code-panel";
+import { DiffPanel } from "@/features/diff/diff-panel";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { PreviewPanel } from "@/features/preview/preview-panel";
 
@@ -31,7 +32,13 @@ export function BuilderPage() {
       preview={
         <WorkspaceTabs
           render={(tab) =>
-            tab === "code" ? <CodePanel projectId={projectId} /> : <PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />
+            tab === "code" ? (
+              <CodePanel projectId={projectId} />
+            ) : tab === "changes" ? (
+              <DiffPanel projectId={projectId} feed={feed} />
+            ) : (
+              <PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />
+            )
           }
         />
       }
