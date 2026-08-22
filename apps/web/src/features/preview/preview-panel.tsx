@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/cn";
+import { DeviceToggle } from "./device-toggle";
+import { frameStyle, storeDevice, storedDevice, type Device } from "./devices";
 import { displayHost, normalizePath, previewSrc } from "./preview-url";
 
 type PreviewPanelProps = { url: string | null; building: boolean };
@@ -9,6 +12,11 @@ export function PreviewPanel({ url, building }: PreviewPanelProps) {
   const [path, setPath] = useState("/");
   const [draft, setDraft] = useState("/");
   const [reloads, setReloads] = useState(0);
+  const [device, setDevice] = useState<Device>(() => storedDevice());
+  const chooseDevice = (next: Device) => {
+    setDevice(next);
+    storeDevice(next);
+  };
 
   if (!url) {
     return (
@@ -40,17 +48,21 @@ export function PreviewPanel({ url, building }: PreviewPanelProps) {
             className="h-7 border-0 bg-transparent px-0 font-mono text-xs focus-visible:ring-0"
           />
         </form>
+        <DeviceToggle value={device} onChange={chooseDevice} />
         <a href={src} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label="Open preview in a new tab">
           ↗
         </a>
       </div>
-      <iframe
-        key={`${url}:${reloads}`}
-        title="Preview"
-        src={src}
-        className="min-h-0 w-full flex-1 border-0 bg-white"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-      />
+      <div className={cn("flex min-h-0 flex-1 justify-center overflow-auto", device !== "desktop" && "bg-muted p-4")}>
+        <iframe
+          key={`${url}:${reloads}`}
+          title="Preview"
+          src={src}
+          style={frameStyle(device)}
+          className={cn("shrink-0 border-0 bg-white", device !== "desktop" && "rounded-lg shadow-lg")}
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+        />
+      </div>
     </div>
   );
 }
