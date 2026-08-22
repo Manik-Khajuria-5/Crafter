@@ -1,6 +1,7 @@
 import type { Builder } from "@/features/builder/use-builder";
 import { StatusLine } from "@/features/feed/status-line";
 import { useSendPrompt, useStopRun } from "@/features/run/queries";
+import { useShortcuts } from "@/lib/shortcuts";
 import { ChatTranscript } from "./chat-transcript";
 import { Composer } from "./composer";
 import { buildTranscript } from "./transcript";
@@ -10,7 +11,11 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
   const send = useSendPrompt(projectId);
   const stop = useStopRun();
   const running = latest !== null && feed.status === "IN_PROGRESS" && !feed.ended;
-  const error = send.error?.message ?? stop.error?.message ?? null;
+  const error = send.error?.message ?? null;
+  const stopRun = () => {
+    if (running && latest && !stop.isPending) stop.mutate(latest.id);
+  };
+  useShortcuts({ "mod+.": stopRun });
 
   return (
     <>
@@ -24,7 +29,7 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
         stopping={stop.isPending}
         error={error}
         onSend={(prompt) => send.mutateAsync(prompt)}
-        onStop={() => latest && stop.mutate(latest.id)}
+        onStop={stopRun}
       />
     </>
   );

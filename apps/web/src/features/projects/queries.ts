@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Project, ProjectPatch } from "@/lib/api/types";
@@ -29,6 +30,7 @@ export function useDeleteProject() {
     onSuccess: (_, id) => {
       client.setQueryData<Project[]>(projectKeys.all, (list) => list?.filter((item) => item.id !== id));
       client.removeQueries({ queryKey: projectKeys.one(id) });
+      toast.success("Project deleted");
     },
   });
 }
