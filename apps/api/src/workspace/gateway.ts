@@ -6,7 +6,11 @@ export interface WorkspaceGateway {
   files(sandboxId: string): Promise<WorkspaceFile[]>;
   read(sandboxId: string, path: string): Promise<string>;
   diff(sandboxId: string, commit?: string): Promise<string>;
+  previewStatus(sandboxId: string): Promise<PreviewStatus>;
+  restartPreview(sandboxId: string): Promise<PreviewStatus>;
 }
+
+export type PreviewStatus = { running: boolean; url: string; log: string };
 
 export const COMMIT_SHA = /^[0-9a-f]{7,40}$/;
 
@@ -36,6 +40,8 @@ export function cleanPath(input: string): string | undefined {
 export class MemoryWorkspaces implements WorkspaceGateway {
   readonly sandboxes = new Map<string, Map<string, string>>();
   readonly diffs = new Map<string, string>();
+  readonly previews = new Map<string, PreviewStatus>();
+  restarts = 0;
 
   put(sandboxId: string, files: Record<string, string>): void {
     this.sandboxes.set(sandboxId, new Map(Object.entries(files)));
@@ -63,6 +69,18 @@ export class MemoryWorkspaces implements WorkspaceGateway {
     this.sandbox(sandboxId);
     return this.diffs.get(`${sandboxId}:${commit}`) ?? "";
   }
+
+  async previewStatus(sandboxId: string): Promise<PreviewStatus> {
+    this.sandbox(sandboxId);
+    return this.previews.get(sandboxId) ?? { running: false, url: `https://5173-${sandboxId}.test`, log: "" };
+  }
+
+  async restartPreview(sandboxId: string): Promise<PreviewStatus> {
+    this.restarts += 1;
+    const status = { ...(await this.previewStatus(sandboxId)), running: true };
+    this.previews.set(sandboxId, status);
+    return status;
+  }
 }
 
 export const noWorkspaces: WorkspaceGateway = {
@@ -73,6 +91,12 @@ export const noWorkspaces: WorkspaceGateway = {
     throw new WorkspaceUnavailableError("sandboxes are not configured");
   },
   diff: async () => {
+    throw new WorkspaceUnavailableError("sandboxes are not configured");
+  },
+  previewStatus: async () => {
+    throw new WorkspaceUnavailableError("sandboxes are not configured");
+  },
+  restartPreview: async () => {
     throw new WorkspaceUnavailableError("sandboxes are not configured");
   },
 };

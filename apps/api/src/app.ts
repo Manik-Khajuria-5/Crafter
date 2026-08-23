@@ -11,6 +11,7 @@ import { projectRoutes } from "./projects/routes";
 import type { RunRepository } from "./runs/repository";
 import { runRoutes } from "./runs/routes";
 import { noWorkspaces, type WorkspaceGateway } from "./workspace/gateway";
+import { previewRoutes } from "./workspace/preview-routes";
 import { workspaceRoutes } from "./workspace/routes";
 
 export type AppOptions = {
@@ -32,6 +33,7 @@ export type AppOptions = {
 export function createApp(options: AppOptions) {
   const logger = options.logger ?? createLogger("api");
   const authHandler = options.authHandler;
+  const workspaces = options.workspaces ?? noWorkspaces;
   const app = new Elysia()
     .use(errorHandler(logger))
     .use(cors({ origin: options.webOrigin, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"] }))
@@ -40,7 +42,8 @@ export function createApp(options: AppOptions) {
   return app
     .use(projectRoutes({ projects: options.projects, resolveSession: options.resolveSession }))
     .use(runRoutes({ ...options, logger }))
-    .use(workspaceRoutes({ projects: options.projects, workspaces: options.workspaces ?? noWorkspaces, resolveSession: options.resolveSession }))
+    .use(workspaceRoutes({ ...options, workspaces }))
+    .use(previewRoutes({ ...options, workspaces }))
     .use(sessionGuard(options.resolveSession))
     .get("/me", ({ user }) => ({ user }));
 }

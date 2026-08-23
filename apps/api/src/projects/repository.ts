@@ -32,6 +32,10 @@ export function createProjectRepository(db: Database) {
       return project;
     },
 
+    async setPreviewUrl(id: string, previewUrl: string): Promise<void> {
+      await db.update(projects).set({ previewUrl }).where(eq(projects.id, id));
+    },
+
     async remove(ownerId: string, id: string): Promise<boolean> {
       const deleted = await db.delete(projects).where(owned(ownerId, id)).returning({ id: projects.id });
       return deleted.length > 0;
