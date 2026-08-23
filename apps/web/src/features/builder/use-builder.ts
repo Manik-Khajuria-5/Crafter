@@ -14,7 +14,10 @@ export function useBuilder(projectId: string) {
     if (settled) refresh();
   }, [settled, refresh]);
   const previewUrl = feed.previewUrl ?? project.data?.previewUrl ?? null;
-  return { project, runs, latest, feed, previewUrl };
+  const buildErrors = feed.events.flatMap(({ event }) =>
+    event.type === "build_error" ? [event.file ? `${event.file}: ${event.message}` : event.message] : [],
+  );
+  return { project, runs, latest, feed, previewUrl, buildErrors: buildErrors.slice(-5) };
 }
 
 export type Builder = ReturnType<typeof useBuilder>;

@@ -1,4 +1,4 @@
-import type { Project, ProjectInput, ProjectPatch, Run, User, WorkspaceFile } from "./types";
+import type { PreviewStatus, Project, ProjectInput, ProjectPatch, Run, User, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -57,6 +57,11 @@ export function createApiClient(options: ApiClientOptions) {
         (await request<{ content: string }>("GET", `${projectPath(projectId)}/files/content?path=${encodeURIComponent(path)}`)).content,
       diff: async (projectId: string, commit?: string) =>
         (await request<{ diff: string }>("GET", `${projectPath(projectId)}/files/diff${commit ? `?commit=${commit}` : ""}`)).diff,
+    },
+    preview: {
+      status: async (projectId: string) => (await request<{ preview: PreviewStatus }>("GET", `${projectPath(projectId)}/preview`)).preview,
+      restart: async (projectId: string) =>
+        (await request<{ preview: PreviewStatus }>("POST", `${projectPath(projectId)}/preview/restart`)).preview,
     },
     runs: {
       list: async (projectId: string) => (await request<{ runs: Run[] }>("GET", `${projectPath(projectId)}/runs`)).runs,

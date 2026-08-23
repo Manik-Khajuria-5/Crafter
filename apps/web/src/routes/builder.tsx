@@ -40,7 +40,7 @@ export function BuilderPage() {
             ) : tab === "changes" ? (
               <DiffPanel projectId={projectId} feed={feed} />
             ) : (
-              <PreviewPanel url={previewUrl} building={feed.status === "IN_PROGRESS"} />
+              <PreviewPanel projectId={projectId} url={previewUrl} building={feed.status === "IN_PROGRESS"} buildErrors={builder.buildErrors} />
             )}
         </WorkspaceTabs>
       }

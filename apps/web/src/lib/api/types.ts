@@ -31,3 +31,5 @@ export type ProjectInput = { name: string; description?: string };
 export type ProjectPatch = { name?: string; description?: string | null; starred?: boolean };
 
 export type WorkspaceFile = { path: string; size?: number };
+
+export type PreviewStatus = { running: boolean; url: string; log: string };
