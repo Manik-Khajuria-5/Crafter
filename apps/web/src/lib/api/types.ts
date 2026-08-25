@@ -1,4 +1,4 @@
-import type { RunStatus } from "@crafter/shared/client";
+import type { CoderModel, RunStatus } from "@crafter/shared/client";
 
 export type User = { id: string; email: string; name: string };
 
@@ -33,3 +33,7 @@ export type ProjectPatch = { name?: string; description?: string | null; starred
 export type WorkspaceFile = { path: string; size?: number };
 
 export type PreviewStatus = { running: boolean; url: string; log: string };
+
+export type Settings = { profile: { name: string; email: string; image: string | null }; preferredModel: CoderModel };
+export type ModelOption = { id: CoderModel; label: string; note: string };
+export type SettingsPatch = { name?: string; preferredModel?: CoderModel | null };

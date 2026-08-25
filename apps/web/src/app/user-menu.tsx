@@ -22,7 +22,9 @@ export function UserMenu() {
       <Link to="/projects" className={buttonVariants({ variant: "ghost", size: "sm" })}>
         Projects
       </Link>
-      <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
+      <Link to="/settings" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        {user.name}
+      </Link>
       <Button variant="ghost" size="sm" onClick={() => void leave()}>
         Sign out
       </Button>
