@@ -10,6 +10,8 @@ import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
 import type { RunRepository } from "./runs/repository";
 import { runRoutes } from "./runs/routes";
+import type { SettingsRepository } from "./settings/repository";
+import { settingsRoutes } from "./settings/routes";
 import { noWorkspaces, type WorkspaceGateway } from "./workspace/gateway";
 import { previewRoutes } from "./workspace/preview-routes";
 import { workspaceRoutes } from "./workspace/routes";
@@ -24,6 +26,7 @@ export type AppOptions = {
   control: RunControl;
   bus: EventBus;
   events: EventRepository;
+  settings: SettingsRepository;
   workspaces?: WorkspaceGateway;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
@@ -44,6 +47,7 @@ export function createApp(options: AppOptions) {
     .use(runRoutes({ ...options, logger }))
     .use(workspaceRoutes({ ...options, workspaces }))
     .use(previewRoutes({ ...options, workspaces }))
+    .use(settingsRoutes(options))
     .use(sessionGuard(options.resolveSession))
     .get("/me", ({ user }) => ({ user }));
 }

@@ -8,6 +8,7 @@ import { MemoryEventBus } from "../events/bus";
 import { createEventRepository } from "../events/repository";
 import { createProjectRepository } from "../projects/repository";
 import { createRunRepository } from "../runs/repository";
+import { createSettingsRepository } from "../settings/repository";
 import { MemoryRunQueue } from "./memory-queue";
 
 export const alice: SessionUser = { id: "user-alice", email: "alice@example.com", name: "Alice" };
@@ -35,6 +36,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     control,
     bus,
     events: createEventRepository(handle.db),
+    settings: createSettingsRepository(handle.db),
     ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
   });
 

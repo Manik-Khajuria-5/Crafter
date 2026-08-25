@@ -6,3 +6,4 @@ export * from "./messages";
 export * from "./events";
 export * from "./snapshots";
 export * from "./todos";
+export * from "./settings";

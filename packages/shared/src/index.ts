@@ -4,3 +4,4 @@ export * from "./events";
 export * from "./run-status";
 export * from "./jobs";
 export * from "./live";
+export * from "./models";
