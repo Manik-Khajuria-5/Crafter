@@ -1,4 +1,4 @@
-import type { Builder } from "@/features/builder/use-builder";
+import type { Builder } from "@/features/builder";
 import { StatusLine } from "@/features/feed/status-line";
 import { useSendPrompt, useStopRun } from "@/features/run/queries";
 import { useShortcuts } from "@/lib/shortcuts";
