@@ -6,7 +6,7 @@ Describe an app in plain language and Crafter builds it live inside an isolated 
 
 | Path | Purpose |
 |---|---|
-| `apps/*` | Deployable apps: web, api, worker, sandbox templates |
+| `apps/*` | Deployable apps: web, api, worker, cli, sandbox templates |
 | `packages/*` | Shared libraries: config, shared, db, agents |
 
 ## Getting started
@@ -17,3 +17,5 @@ bun install
 bun run typecheck
 bun run test
 ```
+
+See `apps/web/README.md` for the browser app.
