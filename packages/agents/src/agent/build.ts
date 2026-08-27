@@ -3,6 +3,7 @@ import type { ChatMessage } from "../llm/types";
 import { BuildErrorWatcher } from "../preview/build-errors";
 import { DevServer } from "../preview/dev-server";
 import type { Sandbox } from "../sandbox/types";
+import { RoundRecorder, type RoundListener } from "../snapshot/rounds";
 import { codingTools } from "../tools/registry";
 import type { EventSink } from "./loop";
 import { buildProjectContext, buildSystemPrompt } from "./prompt";
@@ -17,6 +18,8 @@ export type BuildDeps = {
   signal?: AbortSignal;
   history?: ChatMessage[];
   priorSummary?: string;
+  onRound?: RoundListener;
+  firstRound?: number;
 };
 
 export type BuildOutcome = { result: RepairResult; previewUrl: string };
@@ -39,6 +42,13 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
   const previewUrl = await devServer.ensureRunning();
   await deps.onEvent({ type: "run_started", prompt });
   await deps.onEvent({ type: "preview_ready", url: previewUrl });
+  const rounds = new RoundRecorder({
+    sandbox: deps.sandbox,
+    onEvent: deps.onEvent,
+    ...(deps.onRound ? { onRound: deps.onRound } : {}),
+    ...(deps.firstRound ? { firstRound: deps.firstRound } : {}),
+  });
+  await rounds.prepare();
   const extras = { previewUrl, ...(deps.priorSummary ? { priorSummary: deps.priorSummary } : {}) };
   const system = buildSystemPrompt(await buildProjectContext(deps.sandbox, extras));
   const coder = deps.registry.forRole("coder");
@@ -56,6 +66,7 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
       tools: codingTools(),
       context: { sandbox: deps.sandbox },
       onEvent: deps.onEvent,
+      onRound: async (round) => void (await rounds.record(round)),
       ...(deps.maxSteps ? { maxSteps: deps.maxSteps } : {}),
       ...(deps.signal ? { signal: deps.signal } : {}),
     },

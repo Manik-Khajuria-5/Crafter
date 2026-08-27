@@ -5,7 +5,7 @@ export const DEV_PORT = 5173;
 
 const workspace = new URL("../../react-template", import.meta.url).pathname;
 
-const WORKSPACE_FILES = ["package.json", "index.html", "vite.config.ts", "tsconfig.json", "src", "public"];
+const WORKSPACE_FILES = [".gitignore", "package.json", "index.html", "vite.config.ts", "tsconfig.json", "src", "public"];
 
 export const template = Template({
   fileContextPath: workspace,

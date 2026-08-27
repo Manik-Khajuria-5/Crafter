@@ -21,3 +21,5 @@ export { COMPACTION_DEFAULTS, compactMessages, messageChars, type CompactionOpti
 export { MODEL_PRICES, UsageMeter, costOf, priceFor, totalInputTokens, type ModelPrice, type ModelTotals } from "./llm/pricing";
 export { RetryingProvider, backoffDelay, isRetryable, type RetryOptions } from "./llm/retry";
 export { runBuild, type BuildDeps, type BuildOutcome } from "./agent/build";
+export { GitError, ProjectRepo, shellQuote, type RoundCommit } from "./snapshot/repo";
+export { RoundRecorder, type RoundListener, type RoundRecord } from "./snapshot/rounds";

@@ -59,6 +59,7 @@ test("a prompt flows from the api through the worker and back over sse", async (
     "tool_result",
     "usage",
     "assistant_text",
+    "round_completed",
     "run_completed",
   ]);
   expect(received.some((entry) => entry.message.event.type === "assistant_delta")).toBe(true);
