@@ -21,6 +21,8 @@ export interface Sandbox {
   readonly root: string;
   readFile(path: string): Promise<string>;
   writeFile(path: string, content: string): Promise<void>;
+  readBytes(path: string): Promise<Uint8Array>;
+  writeBytes(path: string, content: Uint8Array): Promise<void>;
   exists(path: string): Promise<boolean>;
   list(path: string, depth?: number): Promise<FileEntry[]>;
   remove(path: string): Promise<void>;

@@ -36,6 +36,16 @@ export class LocalSandbox implements Sandbox {
     await Bun.write(target, content);
   }
 
+  readBytes(path: string): Promise<Uint8Array> {
+    return Bun.file(resolveInRoot(this.root, path)).bytes();
+  }
+
+  async writeBytes(path: string, content: Uint8Array): Promise<void> {
+    const target = resolveInRoot(this.root, path);
+    await mkdir(dirname(target), { recursive: true });
+    await Bun.write(target, content);
+  }
+
   async exists(path: string): Promise<boolean> {
     return stat(resolveInRoot(this.root, path)).then(() => true, () => false);
   }

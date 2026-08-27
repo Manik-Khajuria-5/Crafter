@@ -38,6 +38,14 @@ export class FakeSandbox implements Sandbox {
     this.files.set(resolveInRoot(this.root, path), content);
   }
 
+  async readBytes(path: string): Promise<Uint8Array> {
+    return Buffer.from(await this.readFile(path), "latin1");
+  }
+
+  async writeBytes(path: string, content: Uint8Array): Promise<void> {
+    await this.writeFile(path, Buffer.from(content).toString("latin1"));
+  }
+
   async exists(path: string): Promise<boolean> {
     const target = resolveInRoot(this.root, path);
     return this.files.has(target) || [...this.files.keys()].some((key) => key.startsWith(`${target}/`));

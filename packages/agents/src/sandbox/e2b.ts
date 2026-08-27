@@ -44,6 +44,14 @@ export class E2BSandbox implements Sandbox {
     await this.sandbox.files.write(resolveInRoot(this.root, path), content);
   }
 
+  readBytes(path: string): Promise<Uint8Array> {
+    return this.sandbox.files.read(resolveInRoot(this.root, path), { format: "bytes" });
+  }
+
+  async writeBytes(path: string, content: Uint8Array): Promise<void> {
+    await this.sandbox.files.write(resolveInRoot(this.root, path), new Blob([new Uint8Array(content)]));
+  }
+
   exists(path: string): Promise<boolean> {
     return this.sandbox.files.exists(resolveInRoot(this.root, path));
   }
