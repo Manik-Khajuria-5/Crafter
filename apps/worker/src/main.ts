@@ -1,17 +1,20 @@
 import { ProviderRegistry } from "@crafter/agents";
 import { createDb, runs } from "@crafter/db";
-import { RedisProjectLock, RedisRunControl, createRedis } from "@crafter/queue";
+import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
 import { commonEnv, createLogger, isTerminal, loadEnv } from "@crafter/shared";
+import { storageEnvShape, storageFromEnv } from "@crafter/storage";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
 import { processRun } from "./process-run";
+import { createSnapshotWorker, snapshotRounds } from "./snapshots";
 import { createProjectStore, e2bSandboxes } from "./stores";
 import { createRunWorker } from "./worker";
 
 const env = loadEnv({
   ...commonEnv,
+  ...storageEnvShape,
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
   E2B_API_KEY: z.string().min(1),
@@ -28,6 +31,8 @@ const subscriber = createRedis(env.REDIS_URL);
 const registry = ProviderRegistry.fromEnv();
 const projects = createProjectStore(database.db);
 const sandboxes = e2bSandboxes(env.E2B_API_KEY, env.E2B_TEMPLATE);
+const snapshotQueue = createSnapshotQueue(connection);
+const snapshotWorker = createSnapshotWorker({ connection, sandboxes, objects: storageFromEnv(env), logger: logger.child({ queue: "snapshot" }) });
 const lock = new RedisProjectLock(connection);
 const control = new RedisRunControl(publisher, subscriber);
 const sinkFor = (runId: string, projectId: string) => createEventSink({ db: database.db, publisher, runId, projectId });
@@ -45,7 +50,8 @@ const { shutdown } = createRunWorker({
     const unwatch = await control.onStop(job.runId, () => abort.abort());
     try {
       const onEvent = await sinkFor(job.runId, job.projectId);
-      await processRun(job, { projects, sandboxes, registry, onEvent, logger: runLogger, signal: abort.signal });
+      const onRound = snapshotRounds(job, snapshotQueue.producer, runLogger);
+      await processRun(job, { projects, sandboxes, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();
       await held.release();
@@ -63,6 +69,8 @@ logger.info({ concurrency: env.WORKER_CONCURRENCY }, "worker started");
 const stop = async (signal: string) => {
   logger.info({ signal }, "shutting down");
   await shutdown();
+  await snapshotWorker.close();
+  await snapshotQueue.close();
   for (const client of [connection, publisher, subscriber]) client.disconnect();
   await database.close();
   process.exit(0);

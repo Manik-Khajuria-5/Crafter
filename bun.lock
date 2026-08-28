@@ -114,6 +114,7 @@
         "@crafter/db": "workspace:*",
         "@crafter/queue": "workspace:*",
         "@crafter/shared": "workspace:*",
+        "@crafter/storage": "workspace:*",
         "bullmq": "^5.0.0",
         "drizzle-orm": "^0.44.0",
         "zod": "^4.0.0",

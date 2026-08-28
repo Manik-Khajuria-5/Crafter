@@ -1,4 +1,4 @@
-import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type Sandbox } from "@crafter/agents";
+import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox } from "@crafter/agents";
 import type { Logger, RunJob } from "@crafter/shared";
 
 export type ProjectSandboxState = { sandboxId: string | null };
@@ -19,6 +19,7 @@ export type ProcessDeps = {
   sandboxes: SandboxProvider;
   registry: Pick<ProviderRegistry, "forRole">;
   onEvent: EventSink;
+  onRound?: (record: RoundRecord, sandboxId: string) => Promise<void>;
   logger: Logger;
   signal?: AbortSignal;
   keepAliveMs?: number;
@@ -54,6 +55,7 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
       history,
       registry: deps.registry,
       onEvent: deps.onEvent,
+      onRound: async (record) => deps.onRound?.(record, sandbox.id),
       ...(deps.signal ? { signal: deps.signal } : {}),
     });
     await deps.projects.saveSandbox(job.projectId, sandbox.id, outcome.previewUrl);
