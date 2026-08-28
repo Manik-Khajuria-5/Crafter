@@ -182,6 +182,17 @@
         "@crafter/config": "workspace:*",
       },
     },
+    "packages/storage": {
+      "name": "@crafter/storage",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/shared": "workspace:*",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@crafter/config": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@1.19.0", "", { "dependencies": { "@opentelemetry/api": "^1.4.1", "json-schema-to-ts": "^3.1.1", "standardwebhooks": ">=1.0.0 <1.4.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-k+5pHVjumxh3IXSOjs9CK50q5S2CESgFyKkB+XtHegXMtdjh8Z3CsgYjZ3kOz6U93e5albZyRk4e7pgUqtoibw=="],
@@ -269,6 +280,8 @@
     "@crafter/sandbox-template": ["@crafter/sandbox-template@workspace:apps/sandbox-template"],
 
     "@crafter/shared": ["@crafter/shared@workspace:packages/shared"],
+
+    "@crafter/storage": ["@crafter/storage@workspace:packages/storage"],
 
     "@crafter/web": ["@crafter/web@workspace:apps/web"],
 
