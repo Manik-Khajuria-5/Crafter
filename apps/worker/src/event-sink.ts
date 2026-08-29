@@ -23,7 +23,7 @@ function runChanges(event: AgentEvent): Partial<NewRun> {
   if (status && isTerminal(status)) changes.finishedAt = new Date();
   if (event.type === "run_completed") changes.summary = event.summary;
   if (event.type === "run_failed") changes.error = event.error;
-  if (event.type === "round_completed") changes.rounds = event.round;
+  if (event.type === "round_completed") changes.rounds = event.round + 1;
   return changes;
 }
 

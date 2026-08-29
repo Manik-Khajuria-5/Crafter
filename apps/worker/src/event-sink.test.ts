@@ -43,7 +43,7 @@ describe("createEventSink", () => {
 
   test("derives run status and summary from terminal events and stores the reply", async () => {
     const sink = await createEventSink({ db: handle.db, publisher, runId, projectId });
-    await sink({ type: "round_completed", round: 2 });
+    await sink({ type: "round_completed", round: 1 });
     await sink({ type: "run_completed", summary: "Built it.", previewUrl: "https://p.test" });
     expect(await runRow()).toMatchObject({ status: "COMPLETED", summary: "Built it.", rounds: 2, finishedAt: expect.any(Date) });
     expect(await handle.db.select().from(messages)).toEqual([expect.objectContaining({ role: "assistant", content: "Built it.", runId })]);
