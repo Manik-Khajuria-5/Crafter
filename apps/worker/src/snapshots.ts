@@ -43,6 +43,14 @@ export function snapshotRounds(job: RunJob, { snapshots, queue, logger }: RoundS
   };
 }
 
+export type FailedAttempt = { data: unknown; attemptsMade: number; opts: { attempts?: number } };
+
+export async function recordFailedAttempt(job: FailedAttempt, deps: Pick<SnapshotDeps, "snapshots">): Promise<void> {
+  const parsed = snapshotJobSchema.safeParse(job.data);
+  if (!parsed.success || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+  await deps.snapshots.markFailed(parsed.data.projectId, parsed.data.commitSha);
+}
+
 export function createSnapshotWorker(options: SnapshotDeps & { connection: Redis; concurrency?: number }) {
   const worker = new Worker(SNAPSHOT_QUEUE, async (job) => processSnapshot(snapshotJobSchema.parse(job.data), options), {
     connection: options.connection,
@@ -51,9 +59,8 @@ export function createSnapshotWorker(options: SnapshotDeps & { connection: Redis
   });
   worker.on("failed", (job, error) => {
     options.logger.warn({ err: error, jobId: job?.id, attempt: job?.attemptsMade }, "snapshot failed");
-    if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
-    const { projectId, commitSha } = job.data as SnapshotJob;
-    options.snapshots.markFailed(projectId, commitSha).catch((cause: unknown) => options.logger.error({ err: cause }, "could not record the failed snapshot"));
+    if (!job) return;
+    recordFailedAttempt(job, options).catch((cause: unknown) => options.logger.error({ err: cause }, "could not record the failed snapshot"));
   });
   return worker;
 }
