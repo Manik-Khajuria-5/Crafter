@@ -9,6 +9,7 @@ import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
 import { processRun } from "./process-run";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
+import { createRestorer } from "./restore";
 import { createProjectStore, e2bSandboxes } from "./stores";
 import { createRunWorker } from "./worker";
 
@@ -32,8 +33,10 @@ const registry = ProviderRegistry.fromEnv();
 const projects = createProjectStore(database.db);
 const sandboxes = e2bSandboxes(env.E2B_API_KEY, env.E2B_TEMPLATE);
 const snapshots = createSnapshotRepository(database.db);
+const objects = storageFromEnv(env);
+const restore = createRestorer({ snapshots, objects, logger });
 const snapshotQueue = createSnapshotQueue(connection);
-const snapshotWorker = createSnapshotWorker({ connection, sandboxes, snapshots, objects: storageFromEnv(env), logger: logger.child({ queue: "snapshot" }) });
+const snapshotWorker = createSnapshotWorker({ connection, sandboxes, snapshots, objects, logger: logger.child({ queue: "snapshot" }) });
 const lock = new RedisProjectLock(connection);
 const control = new RedisRunControl(publisher, subscriber);
 const sinkFor = (runId: string, projectId: string) => createEventSink({ db: database.db, publisher, runId, projectId });
@@ -52,7 +55,7 @@ const { shutdown } = createRunWorker({
     try {
       const onEvent = await sinkFor(job.runId, job.projectId);
       const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger: runLogger });
-      await processRun(job, { projects, sandboxes, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
+      await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();
       await held.release();

@@ -1,5 +1,6 @@
 import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox } from "@crafter/agents";
 import type { Logger, RunJob } from "@crafter/shared";
+import type { ProjectRestorer } from "./restore";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
@@ -18,6 +19,7 @@ export type ProcessDeps = {
   projects: ProjectStore;
   sandboxes: SandboxProvider;
   registry: Pick<ProviderRegistry, "forRole">;
+  restore?: ProjectRestorer;
   onEvent: EventSink;
   onRound?: (record: RoundRecord, sandboxId: string) => Promise<void>;
   logger: Logger;
@@ -38,8 +40,14 @@ async function acquireSandbox(job: RunJob, deps: ProcessDeps): Promise<Sandbox> 
     }
   }
   const sandbox = await deps.sandboxes.create({ projectId: job.projectId, runId: job.runId });
-  await deps.projects.saveSandbox(job.projectId, sandbox.id, null);
-  return sandbox;
+  try {
+    await deps.restore?.(job.projectId, sandbox);
+    await deps.projects.saveSandbox(job.projectId, sandbox.id, null);
+    return sandbox;
+  } catch (error) {
+    await sandbox.kill().catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildOutcome | undefined> {
