@@ -1,4 +1,4 @@
-import type { ModelOption, PreviewStatus, Project, ProjectInput, ProjectPatch, Run, Settings, SettingsPatch, User, WorkspaceFile } from "./types";
+import type { ModelOption, PreviewStatus, Project, ProjectInput, ProjectPatch, Run, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -57,6 +57,11 @@ export function createApiClient(options: ApiClientOptions) {
         (await request<{ content: string }>("GET", `${projectPath(projectId)}/files/content?path=${encodeURIComponent(path)}`)).content,
       diff: async (projectId: string, commit?: string) =>
         (await request<{ diff: string }>("GET", `${projectPath(projectId)}/files/diff${commit ? `?commit=${commit}` : ""}`)).diff,
+    },
+    history: {
+      versions: async (projectId: string) => (await request<{ versions: Version[] }>("GET", `${projectPath(projectId)}/versions`)).versions,
+      rewind: async (projectId: string, versionId: string) =>
+        (await request<{ run: Run }>("POST", `${projectPath(projectId)}/rewind`, { versionId })).run,
     },
     settings: {
       get: () => request<{ settings: Settings; models: ModelOption[] }>("GET", "/settings"),

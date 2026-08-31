@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { CodePanel } from "@/features/code";
 import { DiffPanel } from "@/features/diff";
+import { HistoryPanel } from "@/features/history";
 import { PreviewPanel } from "@/features/preview";
 import { useShortcuts } from "@/lib/shortcuts";
 import type { Builder } from "./use-builder";
@@ -14,6 +15,9 @@ const PANELS: Record<WorkspaceTab, (props: PanelProps) => ReactNode> = {
   ),
   code: ({ projectId }) => <CodePanel projectId={projectId} />,
   changes: ({ projectId, builder }) => <DiffPanel projectId={projectId} feed={builder.feed} />,
+  history: ({ projectId, builder }) => (
+    <HistoryPanel projectId={projectId} busy={builder.latest !== null && builder.feed.status === "IN_PROGRESS" && !builder.feed.ended} />
+  ),
 };
 
 export function WorkspaceView(props: PanelProps) {

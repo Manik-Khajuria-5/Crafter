@@ -27,6 +27,18 @@ export type Run = {
   updatedAt: string;
 };
 
+export type Version = {
+  id: string;
+  version: number;
+  runId: string | null;
+  round: number;
+  summary: string;
+  filesChanged: number;
+  commitSha: string;
+  status: "PENDING" | "UPLOADED" | "FAILED";
+  createdAt: string;
+};
+
 export type ProjectInput = { name: string; description?: string };
 export type ProjectPatch = { name?: string; description?: string | null; starred?: boolean };
 

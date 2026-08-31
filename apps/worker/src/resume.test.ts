@@ -104,7 +104,7 @@ test("rewinding restores an old version, even into a new sandbox, without callin
   const [, first] = await snapshots.list(projectId);
   await alive("sbx-1").kill();
   const events = await run("Go back to version 1", new FakeProvider([]), "rewind", { rewindTo: { commitSha: first!.commitSha, version: 1 } });
-  expect(events.map((event) => event.type)).toEqual(["run_started", "round_completed", "preview_ready", "run_completed"]);
+  expect(events.map((event) => event.type)).toEqual(["run_started", "round_completed", "preview_ready", "assistant_text", "run_completed"]);
   expect(await alive("sbx-2").readFile("src/App.tsx")).toBe("counter");
   expect((await snapshots.restorable(projectId)).map((row) => row.summary)).toEqual(["Went back to version 1.", "Done.", "Done."]);
 });

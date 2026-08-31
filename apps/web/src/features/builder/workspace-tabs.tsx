@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { shortcutLabel } from "@/lib/shortcuts";
 
-export type WorkspaceTab = "preview" | "code" | "changes";
+export type WorkspaceTab = "preview" | "code" | "changes" | "history";
 
 export const TABS: { id: WorkspaceTab; label: string; shortcut: string }[] = [
   { id: "preview", label: "Preview", shortcut: "mod+1" },
   { id: "code", label: "Code", shortcut: "mod+2" },
   { id: "changes", label: "Changes", shortcut: "mod+3" },
+  { id: "history", label: "History", shortcut: "mod+4" },
 ];
 
 type WorkspaceTabsProps = { tab: WorkspaceTab; onChange: (tab: WorkspaceTab) => void; children: ReactNode };

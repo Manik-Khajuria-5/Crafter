@@ -18,6 +18,7 @@ export async function rewindProject(job: RunJob, sandbox: Sandbox, deps: RewindD
   await deps.onEvent({ type: "round_completed", round: 0, ...(record.commitSha ? { commitSha: record.commitSha } : {}) });
   const previewUrl = await new DevServer(sandbox).ensureRunning();
   await deps.onEvent({ type: "preview_ready", url: previewUrl });
+  await deps.onEvent({ type: "assistant_text", text: summary });
   await deps.onEvent({ type: "run_completed", summary, previewUrl });
   return previewUrl;
 }
