@@ -1,6 +1,7 @@
 import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox } from "@crafter/agents";
 import type { Logger, RunJob } from "@crafter/shared";
 import type { ProjectRestorer } from "./restore";
+import { rewindProject } from "./rewind";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
@@ -57,6 +58,12 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
   }
   try {
     const sandbox = await acquireSandbox(job, deps);
+    if (job.kind === "rewind") {
+      const previewUrl = await rewindProject(job, sandbox, deps);
+      await deps.projects.saveSandbox(job.projectId, sandbox.id, previewUrl);
+      await sandbox.keepAlive(deps.keepAliveMs ?? PREVIEW_KEEP_ALIVE_MS);
+      return undefined;
+    }
     const history = job.kind === "followup" ? await deps.projects.history(job.projectId, job.runId) : [];
     const outcome = await runBuild(job.prompt, {
       sandbox,

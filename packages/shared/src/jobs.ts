@@ -2,11 +2,18 @@ import { z } from "zod";
 
 export const RUN_QUEUE = "run-agent";
 
+const commitSha = z.string().regex(/^[0-9a-f]{40}$/);
+
+export const rewindTargetSchema = z.object({ commitSha, version: z.number().int().positive() });
+
+export type RewindTarget = z.infer<typeof rewindTargetSchema>;
+
 export const runJobSchema = z.object({
   runId: z.uuid(),
   projectId: z.uuid(),
   prompt: z.string().min(1),
-  kind: z.enum(["start", "followup"]),
+  kind: z.enum(["start", "followup", "rewind"]),
+  rewindTo: rewindTargetSchema.optional(),
 });
 
 export type RunJob = z.infer<typeof runJobSchema>;
@@ -22,7 +29,7 @@ export const snapshotJobSchema = z.object({
   runId: z.uuid(),
   sandboxId: z.string().min(1),
   round: z.number().int().nonnegative(),
-  commitSha: z.string().regex(/^[0-9a-f]{40}$/),
+  commitSha,
 });
 
 export type SnapshotJob = z.infer<typeof snapshotJobSchema>;

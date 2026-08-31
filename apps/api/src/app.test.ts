@@ -1,3 +1,4 @@
+import type { SnapshotRepository } from "@crafter/db";
 import { describe, expect, test } from "bun:test";
 import { createLogger } from "@crafter/shared";
 import { Elysia, t } from "elysia";
@@ -11,7 +12,7 @@ import type { SettingsRepository } from "./settings/repository";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository, snapshots: {} as SnapshotRepository });
 
 describe("api app", () => {
   test("answers health checks", async () => {

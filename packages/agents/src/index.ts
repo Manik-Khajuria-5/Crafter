@@ -24,4 +24,4 @@ export { runBuild, type BuildDeps, type BuildOutcome } from "./agent/build";
 export { GitError, ProjectRepo, shellQuote, type RoundCommit } from "./snapshot/repo";
 export { RoundRecorder, type RoundListener, type RoundRecord } from "./snapshot/rounds";
 export { BundleTooLargeError, MAX_BUNDLE_BYTES, createBundle, type ProjectBundle } from "./snapshot/bundle";
-export { INSTALL_COMMAND, RestoreError, restoreBundle } from "./snapshot/restore";
+export { INSTALL_COMMAND, RestoreError, restoreBundle, syncDependencies } from "./snapshot/restore";

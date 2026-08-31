@@ -52,4 +52,12 @@ export class ProjectRepo {
     const files = before && before !== sha ? await this.git(`diff --name-only ${before} ${sha}`) : "";
     return { sha, changed: sha !== before, filesChanged: files.split("\n").filter(Boolean).length };
   }
+
+  async rewind(commitSha: string, message: string): Promise<RoundCommit> {
+    if (!/^[0-9a-f]{40}$/.test(commitSha)) throw new GitError("rewind", `"${commitSha}" is not a commit sha`);
+    await this.git(`cat-file -e ${commitSha}^{commit}`);
+    await this.commit("unsaved work before rewind");
+    await this.git(`read-tree --reset -u ${commitSha}`);
+    return this.commit(message);
+  }
 }

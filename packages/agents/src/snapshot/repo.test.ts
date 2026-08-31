@@ -37,6 +37,26 @@ describe("ProjectRepo", () => {
   });
 });
 
+describe("rewind", () => {
+  test("brings old files back as a new commit and keeps every later version", async () => {
+    const repo = new ProjectRepo(sandbox);
+    await repo.ensure();
+    const first = (await repo.head())!;
+    await sandbox.writeFile("src/App.tsx", "two");
+    await sandbox.writeFile("src/New.tsx", "new");
+    const second = await repo.commit("round 1");
+    await sandbox.writeFile("src/App.tsx", "unsaved");
+    const rewound = await repo.rewind(first, "back to version 1");
+    expect(await sandbox.readFile("src/App.tsx")).toBe("one");
+    expect(await sandbox.exists("src/New.tsx")).toBe(false);
+    expect(await sandbox.exists("node_modules/react/index.js")).toBe(true);
+    expect((await sandbox.exec(`git merge-base --is-ancestor ${second.sha} ${rewound.sha}`)).exitCode).toBe(0);
+    await repo.rewind(second.sha, "forward again");
+    expect(await sandbox.readFile("src/New.tsx")).toBe("new");
+    await expect(repo.rewind("f".repeat(40), "nope")).rejects.toThrow("git cat-file failed");
+  });
+});
+
 describe("RoundRecorder", () => {
   test("numbers rounds and reports their commits", async () => {
     const events: AgentEvent[] = [];

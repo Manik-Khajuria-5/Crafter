@@ -1,4 +1,4 @@
-import { users, type Database, type DbHandle } from "@crafter/db";
+import { createSnapshotRepository, users, type Database, type DbHandle } from "@crafter/db";
 import { MemoryProjectLock, MemoryRunControl } from "@crafter/queue";
 import { createTestDb } from "@crafter/db/testing";
 import { createLogger, type LiveMessage } from "@crafter/shared";
@@ -37,6 +37,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     bus,
     events: createEventRepository(handle.db),
     settings: createSettingsRepository(handle.db),
+    snapshots: createSnapshotRepository(handle.db),
     ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
   });
 

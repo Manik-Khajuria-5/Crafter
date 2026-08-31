@@ -56,9 +56,9 @@ const sandboxes: SandboxProvider = {
   connect: async (id) => alive(id),
 };
 
-async function run(prompt: string, provider: FakeProvider, kind: RunJob["kind"] = "start") {
+async function run(prompt: string, provider: FakeProvider, kind: RunJob["kind"] = "start", extra: Partial<RunJob> = {}) {
   const [row] = await handle.db.insert(runs).values({ projectId, prompt }).returning();
-  const job: RunJob = { runId: row!.id, projectId, prompt, kind };
+  const job: RunJob = { runId: row!.id, projectId, prompt, kind, ...extra };
   const uploads: SnapshotJob[] = [];
   const events: AgentEvent[] = [];
   await processRun(job, {
@@ -96,4 +96,15 @@ test("a restore that fails ends the run and never replaces the project with a bl
   expect(events).toEqual([{ type: "run_failed", error: "storage unavailable" }]);
   expect(boxes.get("sbx-2")!.killed).toBe(true);
   expect((await createProjectStore(handle.db).sandboxState(projectId))?.sandboxId).toBe("sbx-1");
+});
+
+test("rewinding restores an old version, even into a new sandbox, without calling a model", async () => {
+  await run("a counter", write("src/App.tsx", "counter"));
+  await run("a timer", write("src/App.tsx", "timer"), "followup");
+  const [, first] = await snapshots.list(projectId);
+  await alive("sbx-1").kill();
+  const events = await run("Go back to version 1", new FakeProvider([]), "rewind", { rewindTo: { commitSha: first!.commitSha, version: 1 } });
+  expect(events.map((event) => event.type)).toEqual(["run_started", "round_completed", "preview_ready", "run_completed"]);
+  expect(await alive("sbx-2").readFile("src/App.tsx")).toBe("counter");
+  expect((await snapshots.restorable(projectId)).map((row) => row.summary)).toEqual(["Went back to version 1.", "Done.", "Done."]);
 });

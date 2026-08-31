@@ -1,10 +1,12 @@
 import { cors } from "@elysiajs/cors";
+import type { SnapshotRepository } from "@crafter/db";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
 import type { EventBus } from "./events/bus";
 import type { EventRepository } from "./events/repository";
+import { historyRoutes } from "./history/routes";
 import { errorHandler } from "./http/errors";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
@@ -27,6 +29,7 @@ export type AppOptions = {
   bus: EventBus;
   events: EventRepository;
   settings: SettingsRepository;
+  snapshots: SnapshotRepository;
   workspaces?: WorkspaceGateway;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
@@ -45,6 +48,7 @@ export function createApp(options: AppOptions) {
   return app
     .use(projectRoutes({ projects: options.projects, resolveSession: options.resolveSession }))
     .use(runRoutes({ ...options, logger }))
+    .use(historyRoutes({ ...options, logger }))
     .use(workspaceRoutes({ ...options, workspaces }))
     .use(previewRoutes({ ...options, workspaces }))
     .use(settingsRoutes(options))

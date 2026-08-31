@@ -25,9 +25,13 @@ export async function restoreBundle(sandbox: Sandbox, bytes: Uint8Array, commitS
   } finally {
     await sandbox.remove(path).catch(() => undefined);
   }
-  const unchanged = await sandbox.exec(`git diff --quiet ${blank} ${commitSha} -- ${MANIFESTS}`);
-  if (unchanged.exitCode === 0) return { installed: false };
+  return { installed: await syncDependencies(sandbox, blank, commitSha) };
+}
+
+export async function syncDependencies(sandbox: Sandbox, from: string | undefined, to: string): Promise<boolean> {
+  const unchanged = await sandbox.exec(`git diff --quiet ${from} ${to} -- ${MANIFESTS}`);
+  if (unchanged.exitCode === 0) return false;
   const install = await sandbox.exec(INSTALL_COMMAND, { timeoutMs: 300_000 });
   if (install.exitCode !== 0) throw new RestoreError(`could not reinstall dependencies: ${(install.stderr || install.stdout).trim().slice(-500)}`);
-  return { installed: true };
+  return true;
 }

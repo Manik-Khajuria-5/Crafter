@@ -1,4 +1,4 @@
-import { createDb } from "@crafter/db";
+import { createDb, createSnapshotRepository } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
@@ -39,6 +39,7 @@ const app = createApp({
   bus: new RedisEventBus(subscriber),
   events: createEventRepository(database.db),
   settings: createSettingsRepository(database.db),
+  snapshots: createSnapshotRepository(database.db),
   ...(env.E2B_API_KEY ? { workspaces: new E2BWorkspaces(env.E2B_API_KEY) } : {}),
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
