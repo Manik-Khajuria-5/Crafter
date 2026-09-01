@@ -2,6 +2,7 @@ import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type Pro
 import type { Logger, RunJob } from "@crafter/shared";
 import type { ProjectRestorer } from "./restore";
 import { rewindProject } from "./rewind";
+import { openSandbox } from "./sandboxes";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
@@ -34,34 +35,13 @@ export type ProcessDeps = {
 
 export const PREVIEW_KEEP_ALIVE_MS = 30 * 60 * 1000;
 
-async function acquireSandbox(job: RunJob, deps: ProcessDeps): Promise<Sandbox> {
-  const state = await deps.projects.sandboxState(job.projectId);
-  if (!state) throw new Error(`project ${job.projectId} no longer exists`);
-  if (state.sandboxId) {
-    try {
-      return await deps.sandboxes.connect(state.sandboxId);
-    } catch (error) {
-      deps.logger.warn({ err: error, sandboxId: state.sandboxId }, "sandbox gone, creating a new one");
-    }
-  }
-  const sandbox = await deps.sandboxes.create({ projectId: job.projectId, runId: job.runId });
-  try {
-    await deps.restore?.(job.projectId, sandbox);
-    await deps.projects.saveSandbox(job.projectId, sandbox.id, null);
-    return sandbox;
-  } catch (error) {
-    await sandbox.kill().catch(() => undefined);
-    throw error;
-  }
-}
-
 export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildOutcome | undefined> {
   if (deps.signal?.aborted) {
     await deps.onEvent({ type: "run_stopped", reason: "stopped before it started" });
     return undefined;
   }
   try {
-    const sandbox = await acquireSandbox(job, deps);
+    const sandbox = await openSandbox({ projectId: job.projectId, runId: job.runId }, deps);
     if (job.kind === "rewind") {
       const previewUrl = await rewindProject(job, sandbox, deps);
       await deps.projects.saveSandbox(job.projectId, sandbox.id, previewUrl);

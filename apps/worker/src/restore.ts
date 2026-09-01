@@ -13,10 +13,19 @@ export type ProjectRestorer = (projectId: string, sandbox: Sandbox) => Promise<b
 
 export function createRestorer({ snapshots, objects, logger }: RestoreDeps): ProjectRestorer {
   return async (projectId, sandbox) => {
-    const [latest] = await snapshots.restorable(projectId);
-    if (!latest) return false;
-    const { installed } = await restoreBundle(sandbox, await objects.get(latest.objectKey), latest.commitSha);
-    logger.info({ projectId, round: latest.round, commitSha: latest.commitSha, installed }, "project restored from snapshot");
-    return true;
+    let failure: unknown;
+    for (const snapshot of await snapshots.restorable(projectId)) {
+      const { round, commitSha, objectKey } = snapshot;
+      try {
+        const { installed } = await restoreBundle(sandbox, await objects.get(objectKey), commitSha);
+        logger.info({ projectId, round, commitSha, installed }, "project restored from snapshot");
+        return true;
+      } catch (error) {
+        logger.warn({ err: error, projectId, round, objectKey }, "snapshot could not be restored, trying an older one");
+        failure ??= error;
+      }
+    }
+    if (failure) throw failure;
+    return false;
   };
 }

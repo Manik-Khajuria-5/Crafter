@@ -14,6 +14,13 @@ export class CommandAbortedError extends Error {
   }
 }
 
+export class SandboxGoneError extends Error {
+  constructor(id: string) {
+    super(`sandbox ${id} no longer exists`);
+    this.name = "SandboxGoneError";
+  }
+}
+
 export type FileEntry = { name: string; path: string; type: "file" | "dir" };
 
 export interface Sandbox {

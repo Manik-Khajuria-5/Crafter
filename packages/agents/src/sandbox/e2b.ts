@@ -1,6 +1,6 @@
-import { CommandExitError, FileType, Sandbox as E2B } from "e2b";
+import { CommandExitError, FileType, NotFoundError, Sandbox as E2B } from "e2b";
 import { relativeToRoot, resolveInRoot } from "./paths";
-import { CommandAbortedError, type ExecOptions, type ExecResult, type FileEntry, type Sandbox } from "./types";
+import { CommandAbortedError, SandboxGoneError, type ExecOptions, type ExecResult, type FileEntry, type Sandbox } from "./types";
 
 export const PROJECT_ROOT = "/home/user/app";
 
@@ -28,8 +28,13 @@ export class E2BSandbox implements Sandbox {
   }
 
   static async connect(id: string, options: E2BConnectOptions = {}): Promise<E2BSandbox> {
-    const sandbox = await E2B.connect(id, options.apiKey ? { apiKey: options.apiKey } : {});
-    return new E2BSandbox(sandbox, options.root ?? PROJECT_ROOT);
+    try {
+      const sandbox = await E2B.connect(id, options.apiKey ? { apiKey: options.apiKey } : {});
+      return new E2BSandbox(sandbox, options.root ?? PROJECT_ROOT);
+    } catch (error) {
+      if (error instanceof NotFoundError) throw new SandboxGoneError(id);
+      throw error;
+    }
   }
 
   get id(): string {

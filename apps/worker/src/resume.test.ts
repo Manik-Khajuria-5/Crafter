@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { FakeProvider, INTERRUPTED_TOOL_CALL, callTool, say, type ModelRole } from "@crafter/agents";
+import { FakeProvider, INTERRUPTED_TOOL_CALL, SandboxGoneError, callTool, say, type ModelRole } from "@crafter/agents";
 import { LocalSandbox } from "@crafter/agents/testing";
 import { createSnapshotRepository, projects, runs, users, type DbHandle, type SnapshotRepository } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
@@ -43,7 +43,7 @@ afterEach(async () => {
 
 const alive = (id: string) => {
   const box = boxes.get(id);
-  if (!box || box.killed) throw new Error(`sandbox ${id} not found`);
+  if (!box || box.killed) throw new SandboxGoneError(id);
   return box;
 };
 

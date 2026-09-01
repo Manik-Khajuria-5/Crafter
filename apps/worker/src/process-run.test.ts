@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { FakeSandbox, type Sandbox } from "@crafter/agents";
+import { FakeSandbox, SandboxGoneError, type Sandbox } from "@crafter/agents";
 import { createLogger, type AgentEvent } from "@crafter/shared";
 import { processRun, type ProcessDeps } from "./process-run";
 
@@ -14,7 +14,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const deps: ProcessDeps = {
     projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], progress: async () => ({ messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
-      connect: async () => Promise.reject(new Error("not found")),
+      connect: async () => Promise.reject(new SandboxGoneError("dead")),
       create: async () => created[created.push(ready()) - 1]!,
     },
     registry: { forRole: () => { throw new Error("no model configured"); } },
