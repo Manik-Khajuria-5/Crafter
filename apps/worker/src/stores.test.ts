@@ -30,3 +30,20 @@ test("history replays earlier runs as alternating turns, excluding the current r
   await store.saveSandbox(projectId, "sbx", "https://p.test");
   expect(await store.sandboxState(projectId)).toEqual({ sandboxId: "sbx" });
 });
+
+test("a run's saved conversation replaces its plain messages and survives odd characters", async () => {
+  await handle.db.insert(users).values({ id: "u1", email: "a@b.c", name: "A" });
+  const [project] = await handle.db.insert(projects).values({ ownerId: "u1", name: "P" }).returning();
+  const projectId = project!.id;
+  const [run] = await handle.db.insert(runs).values({ projectId, prompt: "one", rounds: 2 }).returning();
+  await handle.db.insert(messages).values({ projectId, runId: run!.id, role: "user", content: "one" });
+  const store = createProjectStore(handle.db);
+  await store.remember(run!.id, { role: "user", content: [{ type: "text", text: "one\0 \\u0000" }] });
+  await store.remember(run!.id, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "read_file", input: { path: "a" } }] });
+  const progress = await store.progress(run!.id);
+  expect(progress.rounds).toBe(2);
+  expect(progress.messages[0]).toEqual({ role: "user", content: [{ type: "text", text: "one \\u0000" }] });
+  const history = await store.history(projectId, crypto.randomUUID());
+  expect(history.slice(0, 2)).toEqual(progress.messages);
+  expect(history[2]!.content[0]).toMatchObject({ type: "tool_result", toolUseId: "t1", isError: true });
+});

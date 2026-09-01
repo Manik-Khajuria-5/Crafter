@@ -1,12 +1,25 @@
-import { E2BSandbox, type Sandbox } from "@crafter/agents";
-import type { ChatMessage } from "@crafter/agents";
-import { messages, projects, type Database } from "@crafter/db";
-import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { E2BSandbox, closeToolCalls, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
+import { contextMessages, messages, projects, runs, type Database } from "@crafter/db";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import type { ProjectStore, SandboxProvider } from "./process-run";
 
-export const HISTORY_LIMIT = 20;
+export const HISTORY_RUNS = 20;
+export const HISTORY_CHARS = 200_000;
+
+const withoutNul = <T>(value: T): T =>
+  JSON.parse(JSON.stringify(value, (_key, item: unknown) => (typeof item === "string" ? item.replaceAll("\0", "") : item))) as T;
 
 export function createProjectStore(db: Database): ProjectStore {
+  async function savedContext(runId: string): Promise<ChatMessage[]> {
+    const rows = await db.select().from(contextMessages).where(eq(contextMessages.runId, runId)).orderBy(asc(contextMessages.seq));
+    return rows.map((row) => ({ role: row.role, content: row.content as ChatMessage["content"] }));
+  }
+
+  async function transcript(runId: string): Promise<ChatMessage[]> {
+    const rows = await db.select().from(messages).where(eq(messages.runId, runId)).orderBy(asc(messages.createdAt));
+    return rows.map((row) => ({ role: row.role, content: [{ type: "text", text: row.content }] }));
+  }
+
   return {
     async sandboxState(projectId) {
       const [row] = await db.select({ sandboxId: projects.sandboxId }).from(projects).where(eq(projects.id, projectId));
@@ -16,13 +29,29 @@ export function createProjectStore(db: Database): ProjectStore {
       await db.update(projects).set({ sandboxId, ...(previewUrl ? { previewUrl } : {}) }).where(eq(projects.id, projectId));
     },
     async history(projectId, excludeRunId) {
-      const rows = await db
-        .select({ role: messages.role, content: messages.content })
-        .from(messages)
-        .where(and(eq(messages.projectId, projectId), or(isNull(messages.runId), ne(messages.runId, excludeRunId))))
-        .orderBy(desc(messages.createdAt))
-        .limit(HISTORY_LIMIT);
-      return rows.reverse().map((row): ChatMessage => ({ role: row.role, content: [{ type: "text", text: row.content }] }));
+      const earlier = await db
+        .select({ id: runs.id })
+        .from(runs)
+        .where(and(eq(runs.projectId, projectId), ne(runs.id, excludeRunId)))
+        .orderBy(desc(runs.createdAt))
+        .limit(HISTORY_RUNS);
+      let history: ChatMessage[] = [];
+      for (const { id } of earlier) {
+        const saved = await savedContext(id);
+        const turn = saved.length > 0 ? [...saved, ...closeToolCalls(saved)] : await transcript(id);
+        if (history.length > 0 && messageChars(turn) + messageChars(history) > HISTORY_CHARS) break;
+        history = [...turn, ...history];
+      }
+      return history;
+    },
+    async progress(runId) {
+      const [run] = await db.select({ rounds: runs.rounds }).from(runs).where(eq(runs.id, runId));
+      return { messages: await savedContext(runId), rounds: run?.rounds ?? 0 };
+    },
+    async remember(runId, message) {
+      const [row] = await db.select({ saved: count() }).from(contextMessages).where(eq(contextMessages.runId, runId));
+      const content = withoutNul(message.content);
+      await db.insert(contextMessages).values({ runId, seq: (row?.saved ?? 0) + 1, role: message.role, content });
     },
   };
 }

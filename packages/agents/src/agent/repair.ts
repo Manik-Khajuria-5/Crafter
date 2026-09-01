@@ -43,11 +43,9 @@ export async function runWithRepair(input: string | ChatMessage[], options: Repa
     }
     if (repairs >= maxRepairs) return { ...result, repairs, errors };
     repairs += 1;
-    const messages: ChatMessage[] = [
-      ...result.messages,
-      { role: "user", content: [{ type: "text", text: repairPrompt(errors, repairs, maxRepairs) }] },
-    ];
-    result = merge(result, await runAgentLoop(messages, options.loop));
+    const request: ChatMessage = { role: "user", content: [{ type: "text", text: repairPrompt(errors, repairs, maxRepairs) }] };
+    await options.loop.onMessage?.(request);
+    result = merge(result, await runAgentLoop([...result.messages, request], options.loop));
   }
   return { ...result, repairs, errors: [] };
 }

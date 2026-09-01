@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { FakeProvider, callTool, say, type ModelRole } from "@crafter/agents";
+import { FakeProvider, INTERRUPTED_TOOL_CALL, callTool, say, type ModelRole } from "@crafter/agents";
 import { LocalSandbox } from "@crafter/agents/testing";
 import { createSnapshotRepository, projects, runs, users, type DbHandle, type SnapshotRepository } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
@@ -56,6 +56,13 @@ const sandboxes: SandboxProvider = {
   connect: async (id) => alive(id),
 };
 
+async function retry(job: RunJob, provider: FakeProvider) {
+  const events: AgentEvent[] = [];
+  const registry = { forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake", maxTokens: 1000, llm: provider }) };
+  await processRun(job, { projects: createProjectStore(handle.db), sandboxes, registry, onEvent: (event) => void events.push(event), logger });
+  return events;
+}
+
 async function run(prompt: string, provider: FakeProvider, kind: RunJob["kind"] = "start", extra: Partial<RunJob> = {}) {
   const [row] = await handle.db.insert(runs).values({ projectId, prompt }).returning();
   const job: RunJob = { runId: row!.id, projectId, prompt, kind, ...extra };
@@ -107,4 +114,20 @@ test("rewinding restores an old version, even into a new sandbox, without callin
   expect(events.map((event) => event.type)).toEqual(["run_started", "round_completed", "preview_ready", "assistant_text", "run_completed"]);
   expect(await alive("sbx-2").readFile("src/App.tsx")).toBe("counter");
   expect((await snapshots.restorable(projectId)).map((row) => row.summary)).toEqual(["Went back to version 1.", "Done.", "Done."]);
+});
+
+test("a retried job continues the saved conversation instead of starting over", async () => {
+  const [row] = await handle.db.insert(runs).values({ projectId, prompt: "a counter", rounds: 1 }).returning();
+  const store = createProjectStore(handle.db);
+  await store.remember(row!.id, { role: "user", content: [{ type: "text", text: "a counter" }] });
+  await store.remember(row!.id, { role: "assistant", content: [{ type: "tool_use", id: "t9", name: "write_file", input: {} }] });
+  const provider = new FakeProvider([say("Finished the counter.")]);
+  const events = await retry({ runId: row!.id, projectId, prompt: "a counter", kind: "start" }, provider);
+  expect(provider.requests[0]!.messages).toEqual([
+    { role: "user", content: [{ type: "text", text: "a counter" }] },
+    { role: "assistant", content: [{ type: "tool_use", id: "t9", name: "write_file", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", toolUseId: "t9", content: INTERRUPTED_TOOL_CALL, isError: true }] },
+  ]);
+  expect(events).toContainEqual({ type: "round_completed", round: 1 });
+  expect((await store.progress(row!.id)).messages).toHaveLength(4);
 });

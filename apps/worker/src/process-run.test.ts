@@ -12,7 +12,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const events: AgentEvent[] = [];
   const created: Sandbox[] = [];
   const deps: ProcessDeps = {
-    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], saveSandbox: async (...args) => void saved.push(args) },
+    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], progress: async () => ({ messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
       connect: async () => Promise.reject(new Error("not found")),
       create: async () => created[created.push(ready()) - 1]!,
@@ -33,7 +33,7 @@ test("a run stopped before it starts never boots a sandbox", async () => {
   controller.abort();
   const fail = () => Promise.reject(new Error("should not boot"));
   await processRun(job, {
-    projects: { sandboxState: fail, saveSandbox: fail, history: fail },
+    projects: { sandboxState: fail, saveSandbox: fail, history: fail, progress: fail, remember: fail },
     sandboxes: { connect: fail, create: fail },
     registry: { forRole: () => { throw new Error("unused"); } },
     onEvent: (event) => void events.push(event),

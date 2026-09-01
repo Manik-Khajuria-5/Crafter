@@ -5,10 +5,14 @@ import { rewindProject } from "./rewind";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
+export type RunProgress = { messages: ChatMessage[]; rounds: number };
+
 export interface ProjectStore {
   sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
   saveSandbox(projectId: string, sandboxId: string, previewUrl: string | null): Promise<void>;
   history(projectId: string, excludeRunId: string): Promise<ChatMessage[]>;
+  progress(runId: string): Promise<RunProgress>;
+  remember(runId: string, message: ChatMessage): Promise<void>;
 }
 
 export interface SandboxProvider {
@@ -65,9 +69,13 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
       return undefined;
     }
     const history = job.kind === "followup" ? await deps.projects.history(job.projectId, job.runId) : [];
+    const progress = await deps.projects.progress(job.runId);
     const outcome = await runBuild(job.prompt, {
       sandbox,
       history,
+      resume: progress.messages,
+      firstRound: progress.rounds,
+      onMessage: (message) => deps.projects.remember(job.runId, message),
       registry: deps.registry,
       onEvent: deps.onEvent,
       onRound: async (record) => deps.onRound?.(record, sandbox.id),

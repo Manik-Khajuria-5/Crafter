@@ -74,5 +74,10 @@ test("a prompt flows from the api through the worker and back over sse", async (
   const followup = new FakeProvider([say("It is blue now.")]);
   await work(harness.queue.jobs[1]!, followup);
   expect(harness.queue.jobs[1]!.kind).toBe("followup");
-  expect(textsOf(followup.requests[0]!)).toEqual(["user: build a counter", "assistant: Built a counter.", "user: make it blue"]);
+  expect(textsOf(followup.requests[0]!)).toEqual([
+    "user: build a counter",
+    "assistant: Writing the counter.",
+    "assistant: Built a counter.",
+    "user: make it blue",
+  ]);
 });

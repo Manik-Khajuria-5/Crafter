@@ -5,8 +5,9 @@ import { DevServer } from "../preview/dev-server";
 import type { Sandbox } from "../sandbox/types";
 import { RoundRecorder, type RoundListener } from "../snapshot/rounds";
 import { codingTools } from "../tools/registry";
-import type { EventSink } from "./loop";
+import type { EventSink, MessageListener } from "./loop";
 import { buildProjectContext, buildSystemPrompt } from "./prompt";
+import { continuation } from "./resume";
 import { runWithRepair, type RepairResult } from "./repair";
 
 export type BuildDeps = {
@@ -20,6 +21,8 @@ export type BuildDeps = {
   priorSummary?: string;
   onRound?: RoundListener;
   firstRound?: number;
+  onMessage?: MessageListener;
+  resume?: ChatMessage[];
 };
 
 export type BuildOutcome = { result: RepairResult; previewUrl: string };
@@ -54,7 +57,10 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
   const coder = deps.registry.forRole("coder");
   const watcher = new BuildErrorWatcher(deps.sandbox, devServer.logPath);
   await watcher.poll();
-  const input: ChatMessage[] = [...(deps.history ?? []), { role: "user", content: [{ type: "text", text: prompt }] }];
+  const saved = deps.resume ?? [];
+  const opening: ChatMessage[] = saved.length > 0 ? continuation(saved) : [{ role: "user", content: [{ type: "text", text: prompt }] }];
+  for (const message of opening) await deps.onMessage?.(message);
+  const input: ChatMessage[] = [...(deps.history ?? []), ...saved, ...opening];
   const result = await runWithRepair(input, {
     check: () => watcher.check(),
     loop: {
@@ -66,6 +72,7 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
       tools: codingTools(),
       context: { sandbox: deps.sandbox },
       onEvent: deps.onEvent,
+      ...(deps.onMessage ? { onMessage: deps.onMessage } : {}),
       onRound: async (round) => void (await rounds.record(round)),
       ...(deps.maxSteps ? { maxSteps: deps.maxSteps } : {}),
       ...(deps.signal ? { signal: deps.signal } : {}),

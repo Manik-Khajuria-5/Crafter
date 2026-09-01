@@ -25,10 +25,13 @@ export type StepInfo = { step: number; response: LLMResponse; usage: Usage };
 
 export type BudgetCheck = (step: number) => boolean | Promise<boolean>;
 
+export type MessageListener = (message: ChatMessage) => void | Promise<void>;
+
 export type AgentHooks = {
   onEvent?: EventSink;
   onStep?: (info: StepInfo) => void | Promise<void>;
   onRound?: (result: AgentLoopResult) => void | Promise<void>;
+  onMessage?: MessageListener;
   budget?: BudgetCheck;
 };
 
@@ -119,6 +122,10 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
   const maxSteps = options.maxSteps ?? 40;
   let usage = emptyUsage();
   let text = "";
+  const remember = async (message: ChatMessage) => {
+    messages.push(message);
+    await options.onMessage?.(message);
+  };
   const finish = async (status: AgentLoopStatus, steps: number): Promise<AgentLoopResult> => {
     const result: AgentLoopResult = { status, text, messages, usage, steps };
     await options.onRound?.(result);
@@ -144,7 +151,7 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
       costUsd: costOf(response.model, response.usage, options.prices),
     });
     await options.onStep?.({ step, response, usage });
-    messages.push({ role: "assistant", content: response.content });
+    await remember({ role: "assistant", content: response.content });
     const stepText = textOf(response.content);
     if (stepText) {
       text = stepText;
@@ -155,13 +162,13 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
     const calls = toolUsesOf(response.content);
     if (calls.length === 0) return finish("completed", step);
     if (response.stopReason === "max_tokens") {
-      messages.push({
+      await remember({
         role: "user",
         content: calls.map((call) => ({ type: "tool_result", toolUseId: call.id, content: TRUNCATED_TOOL_INPUT, isError: true })),
       });
       continue;
     }
-    messages.push({ role: "user", content: await runTools(response.content, options, emit) });
+    await remember({ role: "user", content: await runTools(response.content, options, emit) });
   }
   return finish("max_steps", maxSteps);
 }
