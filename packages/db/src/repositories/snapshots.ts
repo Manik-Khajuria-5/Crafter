@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Database } from "../client";
 import { snapshots, type NewSnapshot, type Snapshot } from "../schema";
 
@@ -25,6 +25,23 @@ export function createSnapshotRepository(db: Database) {
     async get(projectId: string, id: string): Promise<Snapshot | undefined> {
       const [row] = await db.select().from(snapshots).where(and(eq(snapshots.projectId, projectId), eq(snapshots.id, id)));
       return row;
+    },
+
+    async prunable(keep: number, limit: number): Promise<Pick<Snapshot, "id" | "objectKey">[]> {
+      const ranked = db
+        .select({
+          id: snapshots.id,
+          objectKey: snapshots.objectKey,
+          age: sql<number>`row_number() over (partition by ${snapshots.projectId} order by ${snapshots.createdAt} desc)`.as("age"),
+        })
+        .from(snapshots)
+        .where(and(eq(snapshots.status, "UPLOADED"), isNull(snapshots.prunedAt)))
+        .as("ranked");
+      return db.select({ id: ranked.id, objectKey: ranked.objectKey }).from(ranked).where(gt(ranked.age, keep)).limit(limit);
+    },
+
+    async markPruned(id: string): Promise<void> {
+      await db.update(snapshots).set({ prunedAt: new Date() }).where(eq(snapshots.id, id));
     },
 
     restorable(projectId: string, limit = 3): Promise<Snapshot[]> {

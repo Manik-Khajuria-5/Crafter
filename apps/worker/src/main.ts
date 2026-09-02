@@ -10,6 +10,7 @@ import { holdProjectLock } from "./lock";
 import { startMaintenance } from "./maintenance";
 import { processRun } from "./process-run";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
+import { pruneSnapshots } from "./retention";
 import { createRestorer } from "./restore";
 import { createProjectStore, e2bSandboxes } from "./stores";
 import { sweepSandboxes } from "./sweep";
@@ -24,6 +25,7 @@ const env = loadEnv({
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(4),
   SANDBOX_IDLE_MINUTES: z.coerce.number().positive().default(45),
+  SNAPSHOTS_KEPT: z.coerce.number().int().positive().default(5),
   WORKER_SHUTDOWN_GRACE_MS: z.coerce.number().int().nonnegative().default(25_000),
 });
 
@@ -47,6 +49,7 @@ const stopMaintenance = await startMaintenance({
   logger,
   tasks: {
     "sweep-sandboxes": { everyMs: 5 * 60_000, run: () => sweepSandboxes({ db: database.db, lock, sandboxes, objects, snapshots, logger, idleMs }) },
+    "prune-snapshots": { everyMs: 60 * 60_000, run: () => pruneSnapshots({ snapshots, objects, logger, keep: env.SNAPSHOTS_KEPT }) },
   },
 });
 const control = new RedisRunControl(publisher, subscriber);
