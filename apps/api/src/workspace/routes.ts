@@ -6,7 +6,8 @@ import { COMMIT_SHA, WorkspaceFileMissingError, WorkspaceUnavailableError, clean
 
 export type WorkspaceRouteDeps = { projects: ProjectRepository; workspaces: WorkspaceGateway; resolveSession: SessionResolver };
 
-const noSandbox = () => new HttpError(409, "no_workspace", "this project has no files yet");
+export const noSandbox = () =>
+  new HttpError(409, "no_workspace", "this project has no running sandbox, send a prompt or go back to a version to start one");
 
 export async function withWorkspace<T>(work: () => Promise<T>): Promise<T> {
   try {

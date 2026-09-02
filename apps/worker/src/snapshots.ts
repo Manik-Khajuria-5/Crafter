@@ -13,7 +13,7 @@ export type SnapshotDeps = {
   logger: Logger;
 };
 
-export async function processSnapshot(job: SnapshotJob, deps: SnapshotDeps): Promise<void> {
+export async function processSnapshot(job: Omit<SnapshotJob, "runId">, deps: SnapshotDeps): Promise<void> {
   const key = bundleKey(job.projectId, job.commitSha);
   const sandbox = await deps.sandboxes.connect(job.sandboxId);
   const bundle = await createBundle(sandbox, job.commitSha);

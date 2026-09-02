@@ -7,10 +7,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
+import { startMaintenance } from "./maintenance";
 import { processRun } from "./process-run";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
 import { createRestorer } from "./restore";
 import { createProjectStore, e2bSandboxes } from "./stores";
+import { sweepSandboxes } from "./sweep";
 import { createRunWorker } from "./worker";
 
 const env = loadEnv({
@@ -21,6 +23,7 @@ const env = loadEnv({
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(4),
+  SANDBOX_IDLE_MINUTES: z.coerce.number().positive().default(45),
   WORKER_SHUTDOWN_GRACE_MS: z.coerce.number().int().nonnegative().default(25_000),
 });
 
@@ -38,6 +41,14 @@ const restore = createRestorer({ snapshots, objects, logger });
 const snapshotQueue = createSnapshotQueue(connection);
 const snapshotWorker = createSnapshotWorker({ connection, sandboxes, snapshots, objects, logger: logger.child({ queue: "snapshot" }) });
 const lock = new RedisProjectLock(connection);
+const idleMs = env.SANDBOX_IDLE_MINUTES * 60_000;
+const stopMaintenance = await startMaintenance({
+  connection,
+  logger,
+  tasks: {
+    "sweep-sandboxes": { everyMs: 5 * 60_000, run: () => sweepSandboxes({ db: database.db, lock, sandboxes, objects, snapshots, logger, idleMs }) },
+  },
+});
 const control = new RedisRunControl(publisher, subscriber);
 const sinkFor = (runId: string, projectId: string) => createEventSink({ db: database.db, publisher, runId, projectId });
 
@@ -73,6 +84,7 @@ logger.info({ concurrency: env.WORKER_CONCURRENCY }, "worker started");
 const stop = async (signal: string) => {
   logger.info({ signal }, "shutting down");
   await shutdown();
+  await stopMaintenance();
   await snapshotWorker.close();
   await snapshotQueue.close();
   for (const client of [connection, publisher, subscriber]) client.disconnect();
