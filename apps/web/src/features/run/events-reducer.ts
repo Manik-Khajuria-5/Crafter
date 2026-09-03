@@ -1,4 +1,4 @@
-import { isEphemeral, isTerminal, statusForEvent, type EventEnvelope, type LiveMessage, type RunStatus } from "@crafter/shared/client";
+import { applyEvent, isEphemeral, isTerminal, statusForEvent, type EventEnvelope, type LiveMessage, type RunStatus } from "@crafter/shared/client";
 
 export type Connection = "idle" | "connecting" | "open" | "reconnecting" | "closed";
 
@@ -38,8 +38,8 @@ function previewFrom(envelope: EventEnvelope, current: string | null): string | 
 
 function applyEnvelope(feed: RunFeed, envelope: EventEnvelope): RunFeed {
   if (envelope.runId !== feed.runId || envelope.id <= feed.lastId) return feed;
-  const next = statusForEvent(envelope.event);
-  const status = isTerminal(feed.status) ? feed.status : (next ?? feed.status);
+  const { status } = applyEvent(feed.status, envelope.event);
+  const announced = statusForEvent(envelope.event);
   return {
     ...feed,
     lastId: envelope.id,
@@ -47,7 +47,7 @@ function applyEnvelope(feed: RunFeed, envelope: EventEnvelope): RunFeed {
     draft: envelope.event.type === "assistant_text" ? "" : feed.draft,
     status,
     previewUrl: previewFrom(envelope, feed.previewUrl),
-    ended: feed.ended || (next !== undefined && isTerminal(next)),
+    ended: feed.ended || (announced !== undefined && isTerminal(announced)),
   };
 }
 

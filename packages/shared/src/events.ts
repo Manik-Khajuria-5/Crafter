@@ -10,6 +10,9 @@ export const questionSchema = z.object({
 });
 export type Question = z.infer<typeof questionSchema>;
 
+export const answerSchema = z.object({ questionId: z.string(), question: z.string(), answer: z.string() });
+export type Answer = z.infer<typeof answerSchema>;
+
 const todoStatusSchema = z.enum(["PENDING", "RUNNING", "DONE", "FAILED", "SKIPPED"]);
 
 const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, shape: Shape) =>
@@ -17,6 +20,7 @@ const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, sha
 
 export const agentEventSchema = z.discriminatedUnion("type", [
   event("run_started", { prompt: z.string() }),
+  event("run_resumed", { answers: z.array(answerSchema).optional() }),
   event("assistant_delta", { text: z.string() }),
   event("assistant_text", { text: z.string() }),
   event("tool_call", { callId: z.string(), name: z.string(), input: z.unknown() }),
