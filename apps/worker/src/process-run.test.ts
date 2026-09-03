@@ -12,7 +12,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const events: AgentEvent[] = [];
   const created: Sandbox[] = [];
   const deps: ProcessDeps = {
-    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], progress: async () => ({ messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
+    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], progress: async () => ({ status: "IN_PROGRESS", messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
       connect: async () => Promise.reject(new SandboxGoneError("dead")),
       create: async () => created[created.push(ready()) - 1]!,
@@ -41,4 +41,17 @@ test("a run stopped before it starts never boots a sandbox", async () => {
     signal: controller.signal,
   });
   expect(events).toEqual([{ type: "run_stopped", reason: "stopped before it started" }]);
+});
+
+test("a retried job for a finished run does nothing", async () => {
+  const events: AgentEvent[] = [];
+  const fail = () => Promise.reject(new Error("should not run"));
+  await processRun(job, {
+    projects: { sandboxState: fail, saveSandbox: fail, history: fail, remember: fail, progress: async () => ({ status: "COMPLETED", messages: [], rounds: 1 }) },
+    sandboxes: { connect: fail, create: fail },
+    registry: { forRole: () => { throw new Error("unused"); } },
+    onEvent: (event) => void events.push(event),
+    logger: createLogger("worker-test", { level: "silent" }),
+  });
+  expect(events).toEqual([]);
 });

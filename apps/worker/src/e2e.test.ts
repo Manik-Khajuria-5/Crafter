@@ -27,7 +27,7 @@ const sandboxes: SandboxProvider = { create: async () => sandbox, connect: async
 const publisher: Publisher = { publish: async (_channel, raw) => harness.bus.publish(parseLiveMessage(raw)!) };
 
 async function work(job: RunJob, provider: FakeProvider) {
-  const onEvent = await createEventSink({ db: harness.db, publisher, runId: job.runId, projectId: job.projectId });
+  const onEvent = createEventSink({ db: harness.db, publisher, runId: job.runId });
   const registry = { forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake-model", maxTokens: 1000, llm: provider }) };
   await processRun(job, { projects: createProjectStore(harness.db), sandboxes, registry, onEvent, logger });
   await harness.lock.release(job.projectId, job.runId);

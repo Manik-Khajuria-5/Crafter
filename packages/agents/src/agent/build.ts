@@ -43,7 +43,8 @@ function finalEvent(result: RepairResult, previewUrl: string, signal: AbortSigna
 export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOutcome> {
   const devServer = deps.devServer ?? new DevServer(deps.sandbox);
   const previewUrl = await devServer.ensureRunning();
-  await deps.onEvent({ type: "run_started", prompt });
+  const saved = deps.resume ?? [];
+  await deps.onEvent(saved.length > 0 ? { type: "run_resumed" } : { type: "run_started", prompt });
   await deps.onEvent({ type: "preview_ready", url: previewUrl });
   const rounds = new RoundRecorder({
     sandbox: deps.sandbox,
@@ -57,7 +58,6 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
   const coder = deps.registry.forRole("coder");
   const watcher = new BuildErrorWatcher(deps.sandbox, devServer.logPath);
   await watcher.poll();
-  const saved = deps.resume ?? [];
   const opening: ChatMessage[] = saved.length > 0 ? continuation(saved) : [{ role: "user", content: [{ type: "text", text: prompt }] }];
   for (const message of opening) await deps.onMessage?.(message);
   const input: ChatMessage[] = [...(deps.history ?? []), ...saved, ...opening];

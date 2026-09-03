@@ -1,36 +1,14 @@
 import type { EventSink } from "@crafter/agents";
-import { events, messages, runs, type Database, type NewRun } from "@crafter/db";
-import {
-  EPHEMERAL_EVENTS,
-  envelope,
-  isTerminal,
-  runEventsChannel,
-  statusForEvent,
-  type AgentEvent,
-  type LiveMessage,
-} from "@crafter/shared";
-import { eq, max } from "drizzle-orm";
+import { appendRunEvent, type Database } from "@crafter/db";
+import { EPHEMERAL_EVENTS, envelope, runEventsChannel, type AgentEvent, type LiveMessage, type Logger } from "@crafter/shared";
 
 export interface Publisher {
   publish(channel: string, message: string): Promise<unknown>;
 }
 
-export type SinkOptions = { db: Database; publisher: Publisher; runId: string; projectId: string };
+export type SinkOptions = { db: Database; publisher: Publisher; runId: string; logger?: Logger };
 
-function runChanges(event: AgentEvent): Partial<NewRun> {
-  const status = statusForEvent(event);
-  const changes: Partial<NewRun> = status ? { status } : {};
-  if (status && isTerminal(status)) changes.finishedAt = new Date();
-  if (event.type === "run_completed") changes.summary = event.summary;
-  if (event.type === "run_failed") changes.error = event.error;
-  if (event.type === "round_completed") changes.rounds = event.round + 1;
-  return changes;
-}
-
-export async function createEventSink(options: SinkOptions): Promise<EventSink> {
-  const { db, publisher, runId, projectId } = options;
-  const [row] = await db.select({ last: max(events.seq) }).from(events).where(eq(events.runId, runId));
-  let seq = row?.last ?? 0;
+export function createEventSink({ db, publisher, runId, logger }: SinkOptions): EventSink {
   let chain: Promise<void> = Promise.resolve();
   const channel = runEventsChannel(runId);
   const send = (message: LiveMessage) => publisher.publish(channel, JSON.stringify(message));
@@ -40,17 +18,12 @@ export async function createEventSink(options: SinkOptions): Promise<EventSink> 
       await send({ ephemeral: true, runId, event });
       return;
     }
-    seq += 1;
-    const id = seq;
-    await db.transaction(async (tx) => {
-      await tx.insert(events).values({ runId, seq: id, type: event.type, payload: event });
-      const changes = runChanges(event);
-      if (Object.keys(changes).length > 0) await tx.update(runs).set(changes).where(eq(runs.id, runId));
-      if (event.type === "run_completed") {
-        await tx.insert(messages).values({ projectId, runId, role: "assistant", content: event.summary });
-      }
-    });
-    await send(envelope(id, runId, event));
+    const result = await appendRunEvent(db, runId, event);
+    if (!result.accepted) {
+      logger?.warn({ runId, event: event.type, status: result.status }, "dropped an event the run state does not allow");
+      return;
+    }
+    await send(envelope(result.id, runId, event, result.at));
   }
 
   return (event) => {

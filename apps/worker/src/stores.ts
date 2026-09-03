@@ -45,8 +45,9 @@ export function createProjectStore(db: Database): ProjectStore {
       return history;
     },
     async progress(runId) {
-      const [run] = await db.select({ rounds: runs.rounds }).from(runs).where(eq(runs.id, runId));
-      return { messages: await savedContext(runId), rounds: run?.rounds ?? 0 };
+      const [run] = await db.select({ status: runs.status, rounds: runs.rounds }).from(runs).where(eq(runs.id, runId));
+      if (!run) throw new Error(`run ${runId} no longer exists`);
+      return { ...run, messages: await savedContext(runId) };
     },
     async remember(runId, message) {
       const [row] = await db.select({ saved: count() }).from(contextMessages).where(eq(contextMessages.runId, runId));

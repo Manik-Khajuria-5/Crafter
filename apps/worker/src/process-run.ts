@@ -1,12 +1,12 @@
 import { runBuild, type BuildOutcome, type ChatMessage, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox } from "@crafter/agents";
-import type { Logger, RunJob } from "@crafter/shared";
+import type { Logger, RunJob, RunStatus } from "@crafter/shared";
 import type { ProjectRestorer } from "./restore";
 import { rewindProject } from "./rewind";
 import { openSandbox } from "./sandboxes";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
-export type RunProgress = { messages: ChatMessage[]; rounds: number };
+export type RunProgress = { status: RunStatus; messages: ChatMessage[]; rounds: number };
 
 export interface ProjectStore {
   sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
@@ -41,6 +41,11 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
     return undefined;
   }
   try {
+    const progress = await deps.projects.progress(job.runId);
+    if (progress.status !== "IN_PROGRESS") {
+      deps.logger.warn({ status: progress.status }, "skipping a job for a run that is not in progress");
+      return undefined;
+    }
     const sandbox = await openSandbox({ projectId: job.projectId, runId: job.runId }, deps);
     if (job.kind === "rewind") {
       const previewUrl = await rewindProject(job, sandbox, deps);
@@ -49,7 +54,6 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
       return undefined;
     }
     const history = job.kind === "followup" ? await deps.projects.history(job.projectId, job.runId) : [];
-    const progress = await deps.projects.progress(job.runId);
     const outcome = await runBuild(job.prompt, {
       sandbox,
       history,
