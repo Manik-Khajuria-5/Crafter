@@ -1,14 +1,18 @@
 import { z } from "zod";
-import type { ToolSpec } from "../llm/types";
+import type { JsonSchema, ToolSpec } from "../llm/types";
 import { runCommandTool } from "./command";
 import { editFileTool } from "./edit";
 import { listFilesTool, readFileTool, writeFileTool } from "./files";
 import { failure, type Tool, type ToolContext, type ToolOutput } from "./tool";
 
-export function toToolSpec(tool: Tool): ToolSpec {
-  const inputSchema = z.toJSONSchema(tool.schema, { io: "input" }) as Record<string, unknown>;
+export function toInputSchema(schema: z.ZodType): JsonSchema {
+  const inputSchema = z.toJSONSchema(schema, { io: "input" }) as JsonSchema;
   delete inputSchema.$schema;
-  return { name: tool.name, description: tool.description, inputSchema };
+  return inputSchema;
+}
+
+export function toToolSpec(tool: Tool): ToolSpec {
+  return { name: tool.name, description: tool.description, inputSchema: toInputSchema(tool.schema) };
 }
 
 export class ToolRegistry {

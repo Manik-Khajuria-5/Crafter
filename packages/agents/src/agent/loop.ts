@@ -14,7 +14,7 @@ import {
   type ToolResultBlock,
   type Usage,
 } from "../llm/types";
-import { costOf, totalInputTokens, type ModelPrice } from "../llm/pricing";
+import { usageEvent, type ModelPrice } from "../llm/pricing";
 import type { ToolRegistry } from "../tools/registry";
 import type { ToolContext } from "../tools/tool";
 import { compactMessages, type CompactionOptions } from "./compact";
@@ -144,12 +144,7 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
       throw error;
     }
     usage = addUsage(usage, response.usage);
-    await emit({
-      type: "usage",
-      inputTokens: totalInputTokens(response.usage),
-      outputTokens: response.usage.outputTokens,
-      costUsd: costOf(response.model, response.usage, options.prices),
-    });
+    await emit(usageEvent(response, options.prices));
     await options.onStep?.({ step, response, usage });
     await remember({ role: "assistant", content: response.content });
     const stepText = textOf(response.content);

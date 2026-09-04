@@ -1,4 +1,5 @@
-import { addUsage, emptyUsage, type Usage } from "./types";
+import type { AgentEventOf } from "@crafter/shared";
+import { addUsage, emptyUsage, type LLMResponse, type Usage } from "./types";
 
 export type ModelPrice = { input: number; output: number; cacheRead: number; cacheWrite: number };
 
@@ -35,6 +36,11 @@ export function costOf(model: string, usage: Usage, prices: Record<string, Model
 }
 
 export const totalInputTokens = (usage: Usage): number => usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
+
+export function usageEvent(response: LLMResponse, prices?: Record<string, ModelPrice>): AgentEventOf<"usage"> {
+  const { model, usage } = response;
+  return { type: "usage", inputTokens: totalInputTokens(usage), outputTokens: usage.outputTokens, costUsd: costOf(model, usage, prices) };
+}
 
 export type ModelTotals = { calls: number; usage: Usage; costUsd: number };
 
