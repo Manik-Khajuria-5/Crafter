@@ -27,3 +27,5 @@ export { GitError, ProjectRepo, shellQuote, type RoundCommit } from "./snapshot/
 export { RoundRecorder, type RoundListener, type RoundRecord } from "./snapshot/rounds";
 export { BundleTooLargeError, MAX_BUNDLE_BYTES, createBundle, type ProjectBundle } from "./snapshot/bundle";
 export { INSTALL_COMMAND, RestoreError, restoreBundle, syncDependencies } from "./snapshot/restore";
+export { askGate, conversationDigest, gatePrompt, type GateDeps } from "./gates/gate";
+export { triage, type TriageResult } from "./gates/triage";
