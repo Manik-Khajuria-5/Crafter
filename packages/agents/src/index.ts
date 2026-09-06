@@ -30,3 +30,4 @@ export { INSTALL_COMMAND, RestoreError, restoreBundle, syncDependencies } from "
 export { askGate, conversationDigest, gatePrompt, type GateDeps } from "./gates/gate";
 export { triage, type TriageResult } from "./gates/triage";
 export { classifyComplexity, type ComplexityCache } from "./gates/complexity";
+export { MAX_QUESTIONS, clarifyingQuestions } from "./gates/clarify";
