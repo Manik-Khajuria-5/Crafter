@@ -21,6 +21,7 @@ export type BuildDeps = {
   priorSummary?: string;
   onRound?: RoundListener;
   firstRound?: number;
+  announced?: boolean;
   onMessage?: MessageListener;
   resume?: ChatMessage[];
 };
@@ -44,7 +45,7 @@ export async function runBuild(prompt: string, deps: BuildDeps): Promise<BuildOu
   const devServer = deps.devServer ?? new DevServer(deps.sandbox);
   const previewUrl = await devServer.ensureRunning();
   const saved = deps.resume ?? [];
-  await deps.onEvent(saved.length > 0 ? { type: "run_resumed" } : { type: "run_started", prompt });
+  if (!deps.announced) await deps.onEvent(saved.length > 0 ? { type: "run_resumed" } : { type: "run_started", prompt });
   await deps.onEvent({ type: "preview_ready", url: previewUrl });
   const rounds = new RoundRecorder({
     sandbox: deps.sandbox,

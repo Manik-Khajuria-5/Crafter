@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { FakeProvider, FakeSandbox, callTool, say, type LLMRequest, type ModelRole } from "@crafter/agents";
+import { gateProvider } from "@crafter/agents/testing";
 import { createHarness, readMessages, type Harness } from "@crafter/api/testing";
 import { createLogger, parseLiveMessage, type RunJob } from "@crafter/shared";
 import { createEventSink, type Publisher } from "./event-sink";
@@ -28,7 +29,10 @@ const publisher: Publisher = { publish: async (_channel, raw) => harness.bus.pub
 
 async function work(job: RunJob, provider: FakeProvider) {
   const onEvent = createEventSink({ db: harness.db, publisher, runId: job.runId });
-  const registry = { forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake-model", maxTokens: 1000, llm: provider }) };
+  const gates = gateProvider();
+  const registry = {
+    forRole: (role: ModelRole) => ({ provider: "fake", model: "fake-model", maxTokens: 1000, llm: role === "triage" ? gates : provider }),
+  };
   await processRun(job, { projects: createProjectStore(harness.db), sandboxes, registry, onEvent, logger });
   await harness.lock.release(job.projectId, job.runId);
 }
@@ -52,6 +56,9 @@ test("a prompt flows from the api through the worker and back over sse", async (
   expect(persisted.map((entry) => entry.id)).toEqual(persisted.map((_, index) => index + 1));
   expect(persisted.map((entry) => entry.message.event.type)).toEqual([
     "run_started",
+    "usage",
+    "usage",
+    "usage",
     "preview_ready",
     "usage",
     "assistant_text",

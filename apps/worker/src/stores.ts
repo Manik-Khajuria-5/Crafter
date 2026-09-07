@@ -44,6 +44,15 @@ export function createProjectStore(db: Database): ProjectStore {
       }
       return history;
     },
+    complexity: (projectId) => ({
+      async read() {
+        const [row] = await db.select({ isComplex: projects.isComplex }).from(projects).where(eq(projects.id, projectId));
+        return row?.isComplex ?? null;
+      },
+      async write(isComplex) {
+        await db.update(projects).set({ isComplex }).where(eq(projects.id, projectId));
+      },
+    }),
     async progress(runId) {
       const [run] = await db.select({ status: runs.status, rounds: runs.rounds }).from(runs).where(eq(runs.id, runId));
       if (!run) throw new Error(`run ${runId} no longer exists`);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { FakeProvider, INTERRUPTED_TOOL_CALL, SandboxGoneError, callTool, say, type ModelRole } from "@crafter/agents";
-import { LocalSandbox } from "@crafter/agents/testing";
+import { LocalSandbox, gateProvider } from "@crafter/agents/testing";
 import { createSnapshotRepository, projects, runs, users, type DbHandle, type SnapshotRepository } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
 import { createLogger, type AgentEvent, type RunJob, type SnapshotJob } from "@crafter/shared";
@@ -56,9 +56,13 @@ const sandboxes: SandboxProvider = {
   connect: async (id) => alive(id),
 };
 
+const registryFor = (provider: FakeProvider) => ({
+  forRole: (role: ModelRole) => ({ provider: "fake", model: "fake", maxTokens: 1000, llm: role === "triage" ? gateProvider() : provider }),
+});
+
 async function retry(job: RunJob, provider: FakeProvider) {
   const events: AgentEvent[] = [];
-  const registry = { forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake", maxTokens: 1000, llm: provider }) };
+  const registry = registryFor(provider);
   await processRun(job, { projects: createProjectStore(handle.db), sandboxes, registry, onEvent: (event) => void events.push(event), logger });
   return events;
 }
@@ -72,7 +76,7 @@ async function run(prompt: string, provider: FakeProvider, kind: RunJob["kind"] 
     projects: createProjectStore(handle.db),
     sandboxes,
     restore: createRestorer({ snapshots, objects, logger }),
-    registry: { forRole: (_role: ModelRole) => ({ provider: "fake", model: "fake", maxTokens: 1000, llm: provider }) },
+    registry: registryFor(provider),
     onEvent: (event) => void events.push(event),
     onRound: snapshotRounds(job, { snapshots, queue: { enqueue: async (upload) => void uploads.push(upload) }, logger }),
     logger,
@@ -100,7 +104,7 @@ test("a restore that fails ends the run and never replaces the project with a bl
   await alive("sbx-1").kill();
   objects.failWith = new Error("storage unavailable");
   const events = await run("add a title", write("src/Title.tsx", "title"), "followup");
-  expect(events).toEqual([{ type: "run_failed", error: "storage unavailable" }]);
+  expect(events.at(-1)).toEqual({ type: "run_failed", error: "storage unavailable" });
   expect(boxes.get("sbx-2")!.killed).toBe(true);
   expect((await createProjectStore(handle.db).sandboxState(projectId))?.sandboxId).toBe("sbx-1");
 });
