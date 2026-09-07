@@ -4,6 +4,7 @@ import { createTestDb } from "@crafter/db/testing";
 import { createLogger, type LiveMessage } from "@crafter/shared";
 import { createApp, type AppOptions } from "../app";
 import { fakeSessions, type SessionUser } from "../auth/guard";
+import { createAnnouncer } from "../events/announce";
 import { MemoryEventBus } from "../events/bus";
 import { createEventRepository } from "../events/repository";
 import { createProjectRepository } from "../projects/repository";
@@ -35,6 +36,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     lock,
     control,
     bus,
+    announce: createAnnouncer(handle.db, bus),
     events: createEventRepository(handle.db),
     settings: createSettingsRepository(handle.db),
     snapshots: createSnapshotRepository(handle.db),

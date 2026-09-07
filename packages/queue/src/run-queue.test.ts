@@ -27,6 +27,14 @@ describe("BullRunQueue", () => {
     expect(added).toEqual([{ name: "start", data: job, options: { ...RUN_JOB_OPTIONS, jobId: `${job.runId}-start` } }]);
   });
 
+  test("gives every continued turn its own job", async () => {
+    const { added, adder } = recorder();
+    const queue = new BullRunQueue(adder);
+    await queue.enqueue({ ...job, kind: "continue", answers: [], turn: 4 });
+    await queue.enqueue({ ...job, kind: "continue", answers: [], turn: 9 });
+    expect(added.map((entry) => entry.options.jobId)).toEqual([`${job.runId}-continue-4`, `${job.runId}-continue-9`]);
+  });
+
   test("never retries an agent run on its own", () => {
     expect(RUN_JOB_OPTIONS.attempts).toBe(1);
   });

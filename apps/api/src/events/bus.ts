@@ -6,6 +6,7 @@ export type Unsubscribe = () => Promise<void>;
 
 export interface EventBus {
   subscribe(runId: string, listener: LiveListener): Promise<Unsubscribe>;
+  publish(message: LiveMessage): Promise<void>;
 }
 
 class Listeners {
@@ -36,7 +37,10 @@ class Listeners {
 export class RedisEventBus implements EventBus {
   private readonly listeners = new Listeners();
 
-  constructor(private readonly subscriber: Redis) {
+  constructor(
+    private readonly subscriber: Redis,
+    private readonly publisher: Redis,
+  ) {
     subscriber.on("message", (channel: string, raw: string) => {
       const message = parseLiveMessage(raw);
       if (message) this.listeners.emit(channel, message);
@@ -50,6 +54,10 @@ export class RedisEventBus implements EventBus {
       if (this.listeners.remove(channel, listener)) await this.subscriber.unsubscribe(channel);
     };
   }
+
+  async publish(message: LiveMessage): Promise<void> {
+    await this.publisher.publish(runEventsChannel(message.runId), JSON.stringify(message));
+  }
 }
 
 export class MemoryEventBus implements EventBus {
@@ -61,7 +69,7 @@ export class MemoryEventBus implements EventBus {
     return async () => void this.listeners.remove(channel, listener);
   }
 
-  publish(message: LiveMessage): void {
+  async publish(message: LiveMessage): Promise<void> {
     this.listeners.emit(runEventsChannel(message.runId), message);
   }
 }

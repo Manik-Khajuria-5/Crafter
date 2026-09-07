@@ -10,7 +10,7 @@ export const RUN_JOB_OPTIONS: JobsOptions = {
 
 export type JobAdder = { add(name: string, data: RunJob, options: JobsOptions): Promise<unknown> };
 
-export const runJobId = (job: RunJob) => `${job.runId}-${job.kind}`;
+export const runJobId = ({ runId, kind, turn }: RunJob) => [runId, kind, ...(turn ? [turn] : [])].join("-");
 
 export class BullRunQueue implements RunQueue {
   constructor(private readonly queue: JobAdder) {}

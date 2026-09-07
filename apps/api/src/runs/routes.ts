@@ -1,12 +1,14 @@
 import type { ProjectLock, RunControl } from "@crafter/queue";
-import { isTerminal, type Logger, type RunQueue } from "@crafter/shared";
+import { isPaused, isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
 import { conflict, notFound } from "../http/errors";
+import type { Announce } from "../events/announce";
 import type { EventBus } from "../events/bus";
 import type { EventRepository } from "../events/repository";
 import { SSE_HEADERS, parseLastEventId, runEventStream } from "../events/sse";
 import type { ProjectRepository } from "../projects/repository";
+import { createRunContinuer } from "./continue";
 import { createRunLauncher } from "./launch";
 import type { RunRepository } from "./repository";
 
@@ -16,6 +18,7 @@ export type RunRouteDeps = {
   queue: RunQueue;
   lock: ProjectLock;
   control: RunControl;
+  announce: Announce;
   bus: EventBus;
   events: EventRepository;
   resolveSession: SessionResolver;
@@ -24,8 +27,9 @@ export type RunRouteDeps = {
 
 const id = t.String({ format: "uuid" });
 
-export const runRoutes = ({ projects, runs, queue, lock, control, bus, events, resolveSession, logger }: RunRouteDeps) => {
-  const launch = createRunLauncher({ runs, queue, lock, logger });
+export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus, events, resolveSession, logger }: RunRouteDeps) => {
+  const launch = createRunLauncher({ runs, queue, lock, announce, logger });
+  const resume = createRunContinuer({ events, announce, queue, lock, logger });
   return new Elysia()
     .use(sessionGuard(resolveSession))
     .post(
@@ -71,11 +75,26 @@ export const runRoutes = ({ projects, runs, queue, lock, control, bus, events, r
         const run = await runs.getOwned(user.id, params.id);
         if (!run) throw notFound("run");
         if (isTerminal(run.status)) throw conflict(`run already ${run.status.toLowerCase()}`);
-        await control.requestStop(run.id);
+        if (isPaused(run.status)) await announce(run.id, { type: "run_stopped", reason: "stopped by user" });
+        else await control.requestStop(run.id);
         set.status = 202;
         return { stopping: true };
       },
       { params: t.Object({ id }) },
+    )
+    .post(
+      "/runs/:id/continue",
+      async ({ user, params, body, set }) => {
+        const run = await runs.getOwned(user.id, params.id);
+        if (!run) throw notFound("run");
+        await resume(run, body.answers);
+        set.status = 202;
+        return { resumed: true };
+      },
+      {
+        params: t.Object({ id }),
+        body: t.Object({ answers: t.Array(t.Object({ questionId: t.String(), answer: t.String({ maxLength: 2_000 }) }), { maxItems: 10 }) }),
+      },
     )
     .get(
       "/runs/:id",

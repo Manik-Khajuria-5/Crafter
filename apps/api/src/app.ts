@@ -4,6 +4,7 @@ import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
+import type { Announce } from "./events/announce";
 import type { EventBus } from "./events/bus";
 import type { EventRepository } from "./events/repository";
 import { historyRoutes } from "./history/routes";
@@ -26,6 +27,7 @@ export type AppOptions = {
   queue: RunQueue;
   lock: ProjectLock;
   control: RunControl;
+  announce: Announce;
   bus: EventBus;
   events: EventRepository;
   settings: SettingsRepository;

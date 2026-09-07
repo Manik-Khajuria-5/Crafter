@@ -16,7 +16,9 @@ class FakeSubscriber extends EventEmitter {
 
 test("RedisEventBus shares one redis subscription per run and drops bad payloads", async () => {
   const subscriber = new FakeSubscriber();
-  const bus = new RedisEventBus(subscriber as unknown as Redis);
+  const sent: string[] = [];
+  const publisher = { publish: async (channel: string) => sent.push(channel) };
+  const bus = new RedisEventBus(subscriber as unknown as Redis, publisher as unknown as Redis);
   const first: LiveMessage[] = [];
   const second: LiveMessage[] = [];
   const stopFirst = await bus.subscribe("r1", (message) => first.push(message));
@@ -28,6 +30,9 @@ test("RedisEventBus shares one redis subscription per run and drops bad payloads
   subscriber.emit("message", runEventsChannel("r2"), JSON.stringify(message));
   expect(first).toEqual([message]);
   expect(second).toEqual([message]);
+
+  await bus.publish(message);
+  expect(sent).toEqual([runEventsChannel("r1")]);
 
   await stopFirst();
   await stopFirst();
