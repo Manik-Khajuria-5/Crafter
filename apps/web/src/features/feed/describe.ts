@@ -1,5 +1,6 @@
 import type { AgentEvent } from "@crafter/shared/client";
 import type { RunFeed } from "@/features/run/events-reducer";
+import { changedApp } from "@/features/run/phase";
 
 const VERBS: Record<string, [string, string]> = {
   read_file: ["Reading", "Read"],
@@ -37,7 +38,7 @@ function lastToolCall(events: AgentEvent[]): Extract<AgentEvent, { type: "tool_c
 export function statusLine(feed: RunFeed): string | null {
   const events = feed.events.map((item) => item.event);
   const last = events.at(-1);
-  if (feed.status === "COMPLETED") return "Your app is ready";
+  if (feed.status === "COMPLETED") return changedApp(feed) ? "Your app is ready" : "Done";
   if (feed.status === "STOPPED") return "Stopped";
   if (feed.status === "FAILED") return "The build failed";
   if (feed.status !== "IN_PROGRESS") return "Waiting for you";

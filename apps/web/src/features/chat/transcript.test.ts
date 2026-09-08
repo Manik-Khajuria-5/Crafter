@@ -45,3 +45,15 @@ test("orders runs oldest first and streams the live one", () => {
   ]);
   expect(transcript.at(-1)).toMatchObject({ streaming: true });
 });
+
+test("shows the questions asked and the answers given", () => {
+  const live = run("r1", "2026-08-17T10:00:00Z");
+  const asked = envelope(1, "r1", { type: "clarification_needed", questions: [{ id: "q1", question: "Who is it for?" }] });
+  const answers = [{ questionId: "q1", question: "Who is it for?", answer: "Teams" }];
+  const texts = (resumed: typeof answers) => {
+    const events = [asked, envelope(2, "r1", { type: "run_resumed", answers: resumed }), envelope(3, "r1", { type: "run_resumed" })];
+    return buildTranscript([live], { ...initialFeed("r1"), events }).map((entry) => ("text" in entry ? `${entry.role}: ${entry.text}` : entry.role));
+  };
+  expect(texts(answers)).toEqual(["user: prompt r1", "assistant: - Who is it for?", "user: Who is it for?\nTeams"]);
+  expect(texts([]).at(-1)).toBe("user: Skipped the questions");
+});

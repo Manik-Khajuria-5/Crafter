@@ -33,7 +33,8 @@ describe("statusLine", () => {
   });
 
   test("reflects run state and connection", () => {
-    expect(statusLine(feedOf([], { status: "COMPLETED" }))).toBe("Your app is ready");
+    expect(statusLine(feedOf([{ type: "round_completed", round: 0 }], { status: "COMPLETED" }))).toBe("Your app is ready");
+    expect(statusLine(feedOf([], { status: "COMPLETED" }))).toBe("Done");
     expect(statusLine(feedOf([], { status: "CLARIFICATION_NEEDED" }))).toBe("Waiting for you");
     expect(statusLine(feedOf([], { connection: "reconnecting" }))).toBe("Reconnecting…");
     expect(statusLine(feedOf([{ type: "build_error", message: "boom" }]))).toBe("Fixing build errors…");

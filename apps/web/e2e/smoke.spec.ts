@@ -31,3 +31,24 @@ test("the projects page lists what was built", async ({ page }) => {
   await page.getByRole("link", { name: "Habit tracker" }).click();
   await expect(page).toHaveURL(/\/projects\/p9$/);
 });
+
+test("a vague prompt asks questions before it builds", async ({ page }) => {
+  const backend = await fakeBackend(page);
+  backend.asks = true;
+  await page.goto("/");
+  await page.getByLabel("Prompt").fill("A planner");
+  await page.getByRole("button", { name: "Build it" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Clarifying questions" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Answer the questions to start the build.")).toBeVisible();
+  await page.getByRole("button", { name: "Answer", exact: true }).click();
+  await dialog.getByRole("button", { name: "Teams" }).click();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Your app is ready" })).toBeVisible({ timeout: 20_000 });
+  await expect(dialog).toBeHidden();
+  expect(backend.answers).toEqual([{ questionId: "q1", answer: "Teams" }]);
+});

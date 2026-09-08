@@ -1,3 +1,4 @@
+import type { Answer } from "@crafter/shared/client";
 import type { ToolCall } from "@/features/feed/tool-card";
 import type { RunFeed } from "@/features/run/events-reducer";
 import type { Run } from "@/lib/api/types";
@@ -15,6 +16,10 @@ function pastRun(run: Run): TranscriptEntry[] {
   return entries;
 }
 
+function answersText(answers: Answer[]): string {
+  return answers.map(({ question, answer }) => `${question}\n${answer}`).join("\n\n") || "Skipped the questions";
+}
+
 function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [{ key: `${run.id}:prompt`, role: "user", text: run.prompt }];
   const calls = new Map<string, ToolCall>();
@@ -27,6 +32,10 @@ function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
     const call = event.type === "tool_result" ? calls.get(event.callId) : undefined;
     if (call && event.type === "tool_result") Object.assign(call, { ok: event.ok, output: event.output });
     if (event.type === "assistant_text" && event.text.trim()) entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.text });
+    if (event.type === "clarification_needed") {
+      entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.questions.map(({ question }) => `- ${question}`).join("\n") });
+    }
+    if (event.type === "run_resumed" && event.answers) entries.push({ key: `${run.id}:${id}`, role: "user", text: answersText(event.answers) });
     if (event.type === "run_failed") entries.push({ key: `${run.id}:${id}`, role: "error", text: event.error });
   }
   if (feed.draft) entries.push({ key: `${run.id}:draft`, role: "assistant", text: feed.draft, streaming: true });

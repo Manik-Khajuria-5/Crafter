@@ -8,13 +8,13 @@ import { Composer } from "./composer";
 import { buildTranscript } from "./transcript";
 
 export function ChatPanel({ projectId, builder }: { projectId: string; builder: Builder }) {
-  const { runs, latest, feed } = builder;
+  const { runs, latest, feed, phase } = builder;
   const send = useSendPrompt(projectId);
   const stop = useStopRun();
-  const running = latest !== null && feed.status === "IN_PROGRESS" && !feed.ended;
+  const stoppable = phase.running || phase.waiting;
   const error = send.error?.message ?? null;
   const stopRun = () => {
-    if (running && latest && !stop.isPending) stop.mutate(latest.id);
+    if (stoppable && latest && !stop.isPending) stop.mutate(latest.id);
   };
   useShortcuts({ "mod+.": stopRun });
 
@@ -26,7 +26,8 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
       <StatusLine feed={feed} />
       <Clarification feed={feed} />
       <Composer
-        running={running}
+        busy={stoppable}
+        placeholder={phase.composerHint}
         sending={send.isPending}
         stopping={stop.isPending}
         error={error}

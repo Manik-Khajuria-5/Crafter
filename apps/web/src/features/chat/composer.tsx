@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 type ComposerProps = {
-  running: boolean;
+  busy: boolean;
+  placeholder: string;
   sending: boolean;
   stopping: boolean;
   error: string | null;
@@ -11,9 +12,9 @@ type ComposerProps = {
   onStop: () => void;
 };
 
-export function Composer({ running, sending, stopping, error, onSend, onStop }: ComposerProps) {
+export function Composer({ busy, placeholder, sending, stopping, error, onSend, onStop }: ComposerProps) {
   const [prompt, setPrompt] = useState("");
-  const canSend = prompt.trim().length > 0 && !running && !sending;
+  const canSend = prompt.trim().length > 0 && !busy && !sending;
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -39,11 +40,11 @@ export function Composer({ running, sending, stopping, error, onSend, onStop }: 
         value={prompt}
         onChange={(event) => setPrompt(event.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={running ? "Crafter is working…" : "Ask for a change…"}
+        placeholder={placeholder}
         rows={2}
       />
       <div className="flex justify-end gap-2">
-        {running ? (
+        {busy ? (
           <Button variant="outline" size="sm" onClick={onStop} disabled={stopping}>
             {stopping ? "Stopping…" : "Stop"}
           </Button>

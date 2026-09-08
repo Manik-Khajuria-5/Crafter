@@ -11,8 +11,13 @@ const LABELS: Record<RunStatus, string> = {
   STOPPED: "Stopped",
 };
 
+const WAITING = "bg-amber-500/15 text-amber-700 dark:text-amber-400";
+
 const TONES: Partial<Record<RunStatus, string>> = {
   IN_PROGRESS: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  CLARIFICATION_NEEDED: WAITING,
+  AWAITING_DESIGN_SELECTION: WAITING,
+  AWAITING_UI_PREFERENCE: WAITING,
   COMPLETED: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   FAILED: "bg-destructive/15 text-destructive",
 };

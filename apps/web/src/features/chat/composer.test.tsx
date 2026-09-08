@@ -3,7 +3,8 @@ import { describe, expect, mock, test } from "bun:test";
 import { Composer } from "./composer";
 
 const props = (overrides: Partial<Parameters<typeof Composer>[0]> = {}) => ({
-  running: false,
+  busy: false,
+  placeholder: "Ask for a change…",
   sending: false,
   stopping: false,
   error: null,
@@ -33,7 +34,7 @@ describe("Composer", () => {
   });
 
   test("offers stop instead of send while a build runs", () => {
-    const options = props({ running: true });
+    const options = props({ busy: true });
     render(<Composer {...options} />);
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));

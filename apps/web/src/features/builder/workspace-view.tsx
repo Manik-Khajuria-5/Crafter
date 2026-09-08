@@ -11,12 +11,12 @@ type PanelProps = { projectId: string; builder: Builder };
 
 const PANELS: Record<WorkspaceTab, (props: PanelProps) => ReactNode> = {
   preview: ({ projectId, builder }) => (
-    <PreviewPanel projectId={projectId} url={builder.previewUrl} building={builder.feed.status === "IN_PROGRESS"} buildErrors={builder.buildErrors} />
+    <PreviewPanel projectId={projectId} url={builder.previewUrl} building={builder.phase.running} hint={builder.phase.previewHint} buildErrors={builder.buildErrors} />
   ),
   code: ({ projectId }) => <CodePanel projectId={projectId} />,
   changes: ({ projectId, builder }) => <DiffPanel projectId={projectId} feed={builder.feed} />,
   history: ({ projectId, builder }) => (
-    <HistoryPanel projectId={projectId} busy={builder.latest !== null && builder.feed.status === "IN_PROGRESS" && !builder.feed.ended} />
+    <HistoryPanel projectId={projectId} busy={builder.phase.running || builder.phase.waiting} />
   ),
 };
 

@@ -7,9 +7,9 @@ import { DeviceToggle } from "./device-toggle";
 import { frameStyle, storeDevice, storedDevice, type Device } from "./devices";
 import { displayHost, normalizePath, previewSrc } from "./preview-url";
 
-type PreviewPanelProps = { projectId: string; url: string | null; building: boolean; buildErrors: string[] };
+type PreviewPanelProps = { projectId: string; url: string | null; building: boolean; hint: string; buildErrors: string[] };
 
-export function PreviewPanel({ projectId, url, building, buildErrors }: PreviewPanelProps) {
+export function PreviewPanel({ projectId, url, building, hint, buildErrors }: PreviewPanelProps) {
   const [path, setPath] = useState("/");
   const [draft, setDraft] = useState("/");
   const [reloads, setReloads] = useState(0);
@@ -34,7 +34,7 @@ export function PreviewPanel({ projectId, url, building, buildErrors }: PreviewP
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-          {building ? "Starting the preview…" : "The preview appears here."}
+          {hint}
           {!building && buildErrors.length > 0 && !trouble ? (
             <Button variant="outline" size="sm" onClick={() => setTrouble(true)}>
               See what went wrong
