@@ -39,6 +39,8 @@ export type Version = {
   createdAt: string;
 };
 
+export type SubmittedAnswer = { questionId: string; answer: string };
+
 export type ProjectInput = { name: string; description?: string };
 export type ProjectPatch = { name?: string; description?: string | null; starred?: boolean };
 

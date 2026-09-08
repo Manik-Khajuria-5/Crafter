@@ -1,4 +1,4 @@
-import type { ModelOption, PreviewStatus, Project, ProjectInput, ProjectPatch, Run, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
+import type { ModelOption, PreviewStatus, Project, ProjectInput, ProjectPatch, Run, Settings, SettingsPatch, SubmittedAnswer, User, Version, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -77,6 +77,7 @@ export function createApiClient(options: ApiClientOptions) {
       create: async (projectId: string, prompt: string) =>
         (await request<{ run: Run }>("POST", `${projectPath(projectId)}/runs`, { prompt })).run,
       get: async (id: string) => (await request<{ run: Run }>("GET", runPath(id))).run,
+      resume: (id: string, answers: SubmittedAnswer[]) => request<{ resumed: boolean }>("POST", `${runPath(id)}/continue`, { answers }),
       stop: (id: string) => request<{ stopping: boolean }>("POST", `${runPath(id)}/stop`),
       eventsUrl: (id: string, after?: number) => `${baseUrl}${runPath(id)}/events${after ? `?after=${after}` : ""}`,
     },

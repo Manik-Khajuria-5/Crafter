@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { projectKeys } from "@/features/projects/queries";
 import { api } from "@/lib/api/client";
-import type { Run } from "@/lib/api/types";
+import type { Run, SubmittedAnswer } from "@/lib/api/types";
 
 export const runKeys = {
   forProject: (projectId: string) => ["projects", projectId, "runs"] as const,
@@ -23,6 +23,13 @@ export function useSendPrompt(projectId: string) {
     mutationFn: (prompt: string) => api.runs.create(projectId, prompt),
     meta: { inlineError: true },
     onSuccess: (run) => addRun(client, run),
+  });
+}
+
+export function useContinueRun() {
+  return useMutation({
+    mutationFn: ({ runId, answers }: { runId: string; answers: SubmittedAnswer[] }) => api.runs.resume(runId, answers),
+    meta: { inlineError: true },
   });
 }
 

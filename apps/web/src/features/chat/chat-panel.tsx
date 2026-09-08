@@ -1,4 +1,5 @@
 import type { Builder } from "@/features/builder";
+import { Clarification } from "@/features/clarify";
 import { StatusLine } from "@/features/feed/status-line";
 import { useSendPrompt, useStopRun } from "@/features/run/queries";
 import { useShortcuts } from "@/lib/shortcuts";
@@ -23,6 +24,7 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
         <ChatTranscript entries={buildTranscript(runs.data ?? [], feed)} />
       </div>
       <StatusLine feed={feed} />
+      <Clarification feed={feed} />
       <Composer
         running={running}
         sending={send.isPending}
