@@ -29,4 +29,4 @@ apps/web ──REST──▶ apps/api ──enqueue──▶ BullMQ "run-agent"
 - Adding a feature to the agent rarely touches the API, and the reverse.
 - Tests use `FakeProvider`, `FakeSandbox` and in-memory PGlite, so the whole pipeline is tested offline.
 - Redis is required at runtime for the queue, pub/sub and the per-project lock.
-- Durable resume after a worker crash is not covered here. ADR-002 will describe checkpoints.
+- Durable resume after a worker crash is not covered here. See [ADR-002](002-durable-execution.md).

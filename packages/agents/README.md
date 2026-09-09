@@ -18,6 +18,10 @@ The agent runtime. It turns a prompt into code inside a sandbox. It has no datab
 | `agent/prompt.ts` | System prompt built from the project's files and dependencies |
 | `agent/compact.ts` | Replaces old tool output once history grows large |
 | `agent/repair.ts` | Feeds build errors back to the agent, capped at three attempts |
+| `agent/resume.ts` | Closes interrupted tool calls so a saved conversation can continue |
+| `llm/structured.ts` | Zod-validated answers from any provider, with retries |
+| `gates/` | Triage, complexity and clarifying questions, run before a build |
+| `snapshot/` | A git commit per round, portable bundles, restore and rewind |
 | `preview/dev-server.ts` | Starts Vite in the sandbox and waits for its port |
 | `preview/build-errors.ts` | Reads new Vite log lines and `tsc --noEmit` output |
 
