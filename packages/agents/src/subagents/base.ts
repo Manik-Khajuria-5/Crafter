@@ -5,6 +5,7 @@ import type { ProviderRegistry } from "../llm/registry";
 import type { Usage } from "../llm/types";
 import type { Sandbox } from "../sandbox/types";
 import type { Tool } from "../tools/tool";
+import type { SkillLibrary } from "./skills";
 import { ToolRegistry } from "../tools/registry";
 
 export type SubAgentSpec = {
@@ -25,6 +26,7 @@ export type SubAgentDeps = {
   previewUrl?: string;
   budget?: BudgetCheck;
   signal?: AbortSignal;
+  skills?: SkillLibrary;
   extraTools?: Tool[];
   extraRules?: string[];
 };
@@ -52,8 +54,8 @@ export class SubAgent {
       model: model.model,
       maxTokens: model.maxTokens,
       ...(model.effort ? { effort: model.effort } : {}),
-      system: buildSystemPrompt(context, { role: persona, rules: [...rules, ...(deps.extraRules ?? [])], writesCode }),
-      tools: new ToolRegistry([...tools, ...(deps.extraTools ?? [])]),
+      system: buildSystemPrompt(context, { role: persona, rules: [...rules, ...(deps.skills?.rulesFor(role) ?? []), ...(deps.extraRules ?? [])], writesCode }),
+      tools: new ToolRegistry([...tools, ...(deps.skills?.toolsFor(role) ?? []), ...(deps.extraTools ?? [])]),
       context: { sandbox: deps.sandbox },
       onEvent: deps.onEvent,
       maxSteps,

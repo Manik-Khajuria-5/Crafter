@@ -28,6 +28,7 @@ export { RoundRecorder, type RoundListener, type RoundRecord } from "./snapshot/
 export { BundleTooLargeError, MAX_BUNDLE_BYTES, createBundle, type ProjectBundle } from "./snapshot/bundle";
 export { INSTALL_COMMAND, RestoreError, restoreBundle, syncDependencies } from "./snapshot/restore";
 export { SubAgent, taskPrompt, type SubAgentDeps, type SubAgentReport, type SubAgentSpec, type SubAgentTask } from "./subagents/base";
+export { SkillLibrary, defaultSkills, parseSkill, type Skill } from "./subagents/skills";
 export { askGate, conversationDigest, gatePrompt, type GateDeps } from "./gates/gate";
 export { triage, type TriageResult } from "./gates/triage";
 export { classifyComplexity, type ComplexityCache } from "./gates/complexity";
