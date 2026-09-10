@@ -9,7 +9,7 @@ export type ProjectContext = {
 
 export type ContextExtras = { previewUrl?: string; priorSummary?: string };
 
-export type PromptOptions = { role?: string; rules?: string[] };
+export type PromptOptions = { role?: string; rules?: string[]; writesCode?: boolean };
 
 export const CONTEXT_FILE_LIMIT = 200;
 
@@ -17,9 +17,12 @@ const CONTEXT_DEPTH = 5;
 
 const IGNORED_DIRECTORIES = new Set(["node_modules", ".git", "dist", ".vite", ".turbo"]);
 
-const BASE_RULES = [
+const PROJECT_RULES = [
   "The project is a Vite + React + TypeScript + Tailwind CSS app. Its root is the working directory of every tool.",
   "The dev server is already running with hot reload. Never start, stop or restart it yourself.",
+];
+
+const CODING_RULES = [
   "Read a file before you edit it. Prefer edit_file for small changes and write_file for new files.",
   "Keep components small and put them in src/components. Wire new screens into src/App.tsx.",
   "Write complete, working code. Never leave placeholders or unfinished sections.",
@@ -69,7 +72,8 @@ function fileListing(files: string[]): string {
 
 export function buildSystemPrompt(context: ProjectContext, options: PromptOptions = {}): string {
   const role = options.role ?? "a senior frontend engineer";
-  const rules = [...BASE_RULES, ...(options.rules ?? [])].map((rule) => `- ${rule}`).join("\n");
+  const base = options.writesCode === false ? PROJECT_RULES : [...PROJECT_RULES, ...CODING_RULES];
+  const rules = [...base, ...(options.rules ?? [])].map((rule) => `- ${rule}`).join("\n");
   const sections = [
     `You are Crafter, ${role}. You build and change web apps from a user's plain-language request.`,
     section("Rules", rules),
