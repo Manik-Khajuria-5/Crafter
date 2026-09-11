@@ -34,3 +34,4 @@ export { triage, type TriageResult } from "./gates/triage";
 export { classifyComplexity, type ComplexityCache } from "./gates/complexity";
 export { MAX_QUESTIONS, clarifyingQuestions } from "./gates/clarify";
 export { coder } from "./subagents/coder";
+export { uiExpert } from "./subagents/ui-expert";
