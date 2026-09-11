@@ -55,7 +55,7 @@ export class SkillLibrary {
           const skill = skills.find((candidate) => candidate.name === name);
           return skill ? skill.body : failure(`no guide called "${name}". Guides: ${skills.map((candidate) => candidate.name).join(", ")}`);
         },
-      }) as unknown as Tool,
+      }),
     ];
   }
 }
