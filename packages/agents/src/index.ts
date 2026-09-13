@@ -37,3 +37,5 @@ export { coder } from "./subagents/coder";
 export { uiExpert } from "./subagents/ui-expert";
 export { runTester, tester, type TestIssue, type Verdict } from "./subagents/tester";
 export { debugDetail, debuggerAgent, runDebugger, type DebugRequest } from "./subagents/debugger";
+export { researcher } from "./subagents/researcher";
+export { fetchDocsTool, htmlToText } from "./tools/fetch-docs";
