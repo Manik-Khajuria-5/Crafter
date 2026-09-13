@@ -39,3 +39,4 @@ export { runTester, tester, type TestIssue, type Verdict } from "./subagents/tes
 export { debugDetail, debuggerAgent, runDebugger, type DebugRequest } from "./subagents/debugger";
 export { researcher } from "./subagents/researcher";
 export { fetchDocsTool, htmlToText } from "./tools/fetch-docs";
+export { TEAM } from "./subagents/team";
