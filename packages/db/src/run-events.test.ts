@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { AgentEvent } from "@crafter/shared";
 import { eq } from "drizzle-orm";
 import type { DbHandle } from "./client";
+import { listTodos } from "./repositories/todos";
 import { appendRunEvent } from "./run-events";
 import { events, messages, projects, runs, users } from "./schema";
 import { createTestDb } from "./testing";
@@ -41,4 +42,23 @@ test("nothing can be added to a finished or deleted run", async () => {
   expect(await handle.db.select().from(events)).toHaveLength(1);
   await handle.db.delete(runs);
   expect(await append({ type: "run_started", prompt: "go" })).toEqual({ accepted: false, status: null });
+});
+
+test("a plan becomes todo rows that later events update", async () => {
+  const todo = (key: string, dependsOn: string[] = []) => ({
+    key,
+    title: key,
+    detail: `build ${key}`,
+    role: "coder" as const,
+    dependsOn,
+    files: [`src/${key}.ts`],
+  });
+  await append({ type: "todo_planned", todos: [todo("old")] });
+  await append({ type: "todo_planned", todos: [todo("store"), todo("app", ["store"])] });
+  await append({ type: "todo_updated", key: "store", status: "DONE", summary: "Exports store." });
+  await append({ type: "todo_updated", key: "app", status: "RUNNING" });
+  expect(await listTodos(handle.db, runId)).toEqual([
+    expect.objectContaining({ key: "store", status: "DONE", summary: "Exports store.", detail: "build store", files: ["src/store.ts"] }),
+    expect.objectContaining({ key: "app", status: "RUNNING", summary: null, dependsOn: ["store"] }),
+  ]);
 });

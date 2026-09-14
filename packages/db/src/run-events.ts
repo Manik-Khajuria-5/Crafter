@@ -1,6 +1,7 @@
 import { applyEvent, isTerminal, type AgentEvent, type RunStatus } from "@crafter/shared";
 import { eq, max } from "drizzle-orm";
 import type { Database } from "./client";
+import { replaceTodos, updateTodo } from "./repositories/todos";
 import { events, messages, runs, type NewRun } from "./schema";
 
 export type AppendResult = { accepted: true; id: number; at: Date; status: RunStatus } | { accepted: false; status: RunStatus | null };
@@ -25,6 +26,8 @@ export function appendRunEvent(db: Database, runId: string, event: AgentEvent): 
     const [row] = await tx.insert(events).values({ runId, seq: id, type: event.type, payload: event }).returning({ at: events.createdAt });
     const changes = runChanges(event, run.status, status);
     if (Object.keys(changes).length > 0) await tx.update(runs).set(changes).where(eq(runs.id, runId));
+    if (event.type === "todo_planned") await replaceTodos(tx, runId, event.todos);
+    if (event.type === "todo_updated") await updateTodo(tx, runId, event);
     if (event.type === "run_completed") {
       await tx.insert(messages).values({ projectId: run.projectId, runId, role: "assistant", content: event.summary });
     }

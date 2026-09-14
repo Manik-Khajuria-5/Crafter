@@ -3,3 +3,4 @@ export { migrationsFolder, runMigrations } from "./migrate";
 export * from "./schema";
 export { createSnapshotRepository, type SnapshotRepository } from "./repositories/snapshots";
 export { appendRunEvent, type AppendResult } from "./run-events";
+export { listTodos } from "./repositories/todos";

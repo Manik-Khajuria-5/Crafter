@@ -23,7 +23,8 @@ export const plannedTodoSchema = z.object({
 });
 export type PlannedTodo = z.infer<typeof plannedTodoSchema>;
 
-const todoStatusSchema = z.enum(["PENDING", "RUNNING", "DONE", "FAILED", "SKIPPED"]);
+export const todoStatusSchema = z.enum(["PENDING", "RUNNING", "DONE", "FAILED", "SKIPPED"]);
+export type TodoStatus = z.infer<typeof todoStatusSchema>;
 
 const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, shape: Shape) =>
   z.object({ type: z.literal(type), ...shape });
@@ -44,7 +45,7 @@ export const agentEventSchema = z.discriminatedUnion("type", [
   }),
   event("ui_preference_needed", { questions: z.array(questionSchema).min(1) }),
   event("todo_planned", { todos: z.array(plannedTodoSchema) }),
-  event("todo_updated", { key: z.string(), status: todoStatusSchema }),
+  event("todo_updated", { key: z.string(), status: todoStatusSchema, summary: z.string().optional() }),
   event("usage", {
     inputTokens: z.number().int().nonnegative(),
     outputTokens: z.number().int().nonnegative(),
