@@ -13,6 +13,16 @@ export type Question = z.infer<typeof questionSchema>;
 export const answerSchema = z.object({ questionId: z.string(), question: z.string(), answer: z.string() });
 export type Answer = z.infer<typeof answerSchema>;
 
+export const plannedTodoSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  detail: z.string().default(""),
+  role: agentRoleSchema,
+  dependsOn: z.array(z.string()),
+  files: z.array(z.string()).default([]),
+});
+export type PlannedTodo = z.infer<typeof plannedTodoSchema>;
+
 const todoStatusSchema = z.enum(["PENDING", "RUNNING", "DONE", "FAILED", "SKIPPED"]);
 
 const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, shape: Shape) =>
@@ -33,16 +43,7 @@ export const agentEventSchema = z.discriminatedUnion("type", [
     variants: z.array(z.object({ id: z.string(), title: z.string(), previewUrl: z.string() })).min(1),
   }),
   event("ui_preference_needed", { questions: z.array(questionSchema).min(1) }),
-  event("todo_planned", {
-    todos: z.array(
-      z.object({
-        key: z.string(),
-        title: z.string(),
-        role: agentRoleSchema,
-        dependsOn: z.array(z.string()),
-      }),
-    ),
-  }),
+  event("todo_planned", { todos: z.array(plannedTodoSchema) }),
   event("todo_updated", { key: z.string(), status: todoStatusSchema }),
   event("usage", {
     inputTokens: z.number().int().nonnegative(),
