@@ -5,6 +5,7 @@ import type { EventSink } from "../agent/loop";
 import type { ProviderRegistry } from "../llm/registry";
 import { StructuredOutputError, generateStructured } from "../llm/structured";
 import type { Sandbox } from "../sandbox/types";
+import { findCycle } from "./dag";
 
 export const MAX_TODOS = 8;
 export const PLAN_MAX_TOKENS = 32_000;
@@ -38,6 +39,8 @@ export const planSchema = z.object({ todos: z.array(todoSchema).min(1).max(MAX_T
       if (!keys.has(name)) context.addIssue({ code: "custom", path: ["todos"], message: `"${key}" depends on unknown todo "${name}"` });
     }
   }
+  const cycle = findCycle(todos);
+  if (cycle) context.addIssue({ code: "custom", path: ["todos"], message: `todos depend on each other in a circle: ${cycle.join(" -> ")}` });
 });
 
 const SYSTEM = [

@@ -41,3 +41,4 @@ export { researcher } from "./subagents/researcher";
 export { fetchDocsTool, htmlToText } from "./tools/fetch-docs";
 export { TEAM } from "./subagents/team";
 export { MAX_TODOS, planTodos, singleTodo, type PlanRequest, type PlannerDeps } from "./orchestrator/planner";
+export { DagError, findCycle, topoLevels, type DagNode } from "./orchestrator/dag";
