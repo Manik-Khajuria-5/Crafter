@@ -13,3 +13,8 @@ describe("agent events", () => {
     expect(agentEventSchema.safeParse({ type: "preview_ready", url: "not a url" }).success).toBe(false);
   });
 });
+
+test("events keep the todo they belong to", () => {
+  const event = { type: "todo_updated", key: "store", status: "DONE", summary: "ok", task: "store" };
+  expect(agentEventSchema.parse(event)).toEqual(event as never);
+});

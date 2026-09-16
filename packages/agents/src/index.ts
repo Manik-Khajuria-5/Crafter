@@ -14,6 +14,7 @@ export { runCommandTool } from "./tools/command";
 export { CODING_TOOLS, ToolRegistry, codingTools, toToolSpec } from "./tools/registry";
 export { CONTEXT_FILE_LIMIT, buildProjectContext, buildSystemPrompt, type ContextExtras, type ProjectContext, type PromptOptions } from "./agent/prompt";
 export { CANCELLED_TOOL_CALL, EVENT_OUTPUT_CHARS, isAbortError, runAgentLoop, type AgentLoopOptions, type AgentLoopResult, type AgentHooks, type AgentLoopStatus, type BudgetCheck, type EventSink, type MessageListener, type StepInfo } from "./agent/loop";
+export { forTask } from "./agent/task-events";
 export { CONTINUE_PROMPT, INTERRUPTED_TOOL_CALL, closeToolCalls, continuation } from "./agent/resume";
 export { FakeProvider, callTool, reply, say, type ScriptStep } from "./llm/providers/fake";
 export { DEV_LOG, DEV_PORT, DevServer, DevServerError, type DevServerOptions } from "./preview/dev-server";

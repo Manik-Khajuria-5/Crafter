@@ -47,7 +47,9 @@ export class SubAgent {
 
   async run(task: SubAgentTask, deps: SubAgentDeps): Promise<SubAgentReport> {
     const { role, persona, rules, tools, maxSteps, writesCode } = this.spec;
+    const { title } = task;
     const model = deps.registry.forRole(role);
+    await deps.onEvent({ type: "agent_started", role, title });
     const context = await buildProjectContext(deps.sandbox, deps.previewUrl ? { previewUrl: deps.previewUrl } : {});
     const result = await runAgentLoop(taskPrompt(task), {
       llm: model.llm,
@@ -63,6 +65,8 @@ export class SubAgent {
       ...(deps.signal ? { signal: deps.signal } : {}),
     });
     const { status, text, steps, usage } = result;
-    return { ok: status === "completed", status, summary: text.trim(), steps, usage };
+    const report = { ok: status === "completed", status, summary: text.trim(), steps, usage };
+    await deps.onEvent({ type: "agent_finished", role, title, ok: report.ok, summary: report.summary });
+    return report;
   }
 }

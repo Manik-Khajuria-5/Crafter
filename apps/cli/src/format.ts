@@ -16,7 +16,9 @@ export function formatEvent(event: AgentEvent): string | undefined {
     case "preview_ready":
       return `preview: ${event.url}\n`;
     case "assistant_delta":
-      return event.text;
+      return event.task ? undefined : event.text;
+    case "agent_started":
+      return `[${event.role}] ${event.title}\n`;
     case "assistant_text":
       return "\n";
     case "tool_call":

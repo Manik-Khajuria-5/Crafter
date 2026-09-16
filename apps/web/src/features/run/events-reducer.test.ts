@@ -67,3 +67,10 @@ describe("feedReducer", () => {
 test("reconnect delay backs off and caps", () => {
   expect([0, 1, 2, 3, 4, 10].map(reconnectDelay)).toEqual([1_000, 2_000, 4_000, 8_000, 15_000, 15_000]);
 });
+
+test("drafts from parallel todos do not mix into the chat", () => {
+  const delta = (text: string, task?: string) =>
+    ({ type: "message", message: { ephemeral: true, runId: "r1", event: { type: "assistant_delta", text, ...(task ? { task } : {}) } } }) as const;
+  const feed = [delta("Hel"), delta("noise", "store"), delta("lo")].reduce(feedReducer, initialFeed("r1"));
+  expect(feed.draft).toBe("Hello");
+});

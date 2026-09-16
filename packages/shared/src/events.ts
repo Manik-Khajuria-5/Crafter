@@ -27,7 +27,7 @@ export const todoStatusSchema = z.enum(["PENDING", "RUNNING", "DONE", "FAILED", 
 export type TodoStatus = z.infer<typeof todoStatusSchema>;
 
 const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, shape: Shape) =>
-  z.object({ type: z.literal(type), ...shape });
+  z.object({ type: z.literal(type), task: z.string().optional(), ...shape });
 
 export const agentEventSchema = z.discriminatedUnion("type", [
   event("run_started", { prompt: z.string() }),
@@ -46,6 +46,8 @@ export const agentEventSchema = z.discriminatedUnion("type", [
   event("ui_preference_needed", { questions: z.array(questionSchema).min(1) }),
   event("todo_planned", { todos: z.array(plannedTodoSchema) }),
   event("todo_updated", { key: z.string(), status: todoStatusSchema, summary: z.string().optional() }),
+  event("agent_started", { role: agentRoleSchema, title: z.string() }),
+  event("agent_finished", { role: agentRoleSchema, title: z.string(), ok: z.boolean(), summary: z.string() }),
   event("usage", {
     inputTokens: z.number().int().nonnegative(),
     outputTokens: z.number().int().nonnegative(),

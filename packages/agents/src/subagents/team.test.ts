@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { agentRoleSchema, type AgentEvent, type AgentRole } from "@crafter/shared";
+import { forTask } from "../agent/task-events";
 import { FakeProvider, callTool, say, type ScriptStep } from "../llm/providers/fake";
 import { DEFAULT_MODELS, type ModelRole } from "../llm/registry";
 import { FakeSandbox } from "../sandbox/fake";
@@ -62,4 +63,13 @@ test("the debugger edits the broken file and its work is visible as events", asy
   expect(report.summary).toBe("App.tsx had a typo.");
   expect(sandbox.file("src/App.tsx")).toBe("fixed");
   expect(events.filter((event) => event.type === "tool_result")).toEqual([expect.objectContaining({ name: "edit_file", ok: true })]);
+});
+
+test("every event of a todo carries its key, from start to finish", async () => {
+  const events: AgentEvent[] = [];
+  const { deps } = setup([callTool("t1", "read_file", { path: "src/App.tsx" }), say("Read it.")]);
+  await TEAM.coder.run({ title: "Read", detail: "D" }, { ...deps, onEvent: forTask((event) => void events.push(event), "read-app") });
+  expect(events[0]).toEqual({ type: "agent_started", role: "coder", title: "Read", task: "read-app" });
+  expect(events.at(-1)).toEqual({ type: "agent_finished", role: "coder", title: "Read", ok: true, summary: "Read it.", task: "read-app" });
+  expect(events.every((event) => event.task === "read-app")).toBe(true);
 });

@@ -60,7 +60,7 @@ export function feedReducer(feed: RunFeed, action: FeedAction): RunFeed {
     case "message": {
       const { message } = action;
       if (!isEphemeral(message)) return applyEnvelope(feed, message);
-      if (message.runId !== feed.runId || message.event.type !== "assistant_delta") return feed;
+      if (message.runId !== feed.runId || message.event.type !== "assistant_delta" || message.event.task) return feed;
       return { ...feed, draft: feed.draft + message.event.text };
     }
   }
