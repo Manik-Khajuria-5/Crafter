@@ -42,3 +42,15 @@ export { fetchDocsTool, htmlToText } from "./tools/fetch-docs";
 export { TEAM } from "./subagents/team";
 export { MAX_TODOS, planTodos, singleTodo, type PlanRequest, type PlannerDeps } from "./orchestrator/planner";
 export { DagError, findCycle, topoLevels, type DagNode } from "./orchestrator/dag";
+export {
+  backgroundFor,
+  orchestrate,
+  sequentially,
+  type FinishedLevel,
+  type LevelStrategy,
+  type OrchestrateOptions,
+  type OrchestrationResult,
+  type TaskOutcome,
+  type TaskRunner,
+  type TaskState,
+} from "./orchestrator/orchestrate";
