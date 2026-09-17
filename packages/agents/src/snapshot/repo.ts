@@ -21,9 +21,10 @@ const PREPARE = [
 export const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 export class ProjectRepo {
-  private last: string | undefined;
-
-  constructor(private readonly sandbox: Sandbox) {}
+  constructor(
+    private readonly sandbox: Sandbox,
+    private last?: string,
+  ) {}
 
   protected async git(args: string): Promise<string> {
     const result = await this.sandbox.exec(`git ${args}`, { timeoutMs: 60_000 });
