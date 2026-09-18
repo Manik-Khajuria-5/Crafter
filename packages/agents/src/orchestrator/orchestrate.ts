@@ -1,12 +1,15 @@
 import type { PlannedTodo, TodoStatus } from "@crafter/shared";
 import type { EventSink } from "../agent/loop";
+import type { Sandbox } from "../sandbox/types";
 import { topoLevels } from "./dag";
 
 export type TaskOutcome = { ok: boolean; summary: string };
 
 export type TaskState = { status: TodoStatus; summary: string };
 
-export type TaskRunner = (todo: PlannedTodo) => Promise<TaskOutcome>;
+export type TaskRunner = (todo: PlannedTodo, sandbox?: Sandbox) => Promise<TaskOutcome>;
+
+export type TaskContext = { background: string; sandbox?: Sandbox };
 
 export type LevelStrategy = (todos: PlannedTodo[], run: TaskRunner) => Promise<Map<string, TaskOutcome>>;
 
@@ -14,7 +17,7 @@ export type FinishedLevel = { todos: PlannedTodo[]; states: ReadonlyMap<string, 
 
 export type OrchestrateOptions = {
   onEvent: EventSink;
-  runTask: (todo: PlannedTodo, background: string) => Promise<TaskOutcome>;
+  runTask: (todo: PlannedTodo, context: TaskContext) => Promise<TaskOutcome>;
   strategy?: LevelStrategy;
   afterLevel?: (level: FinishedLevel) => Promise<boolean>;
   finished?: ReadonlyMap<string, TaskState>;
@@ -54,10 +57,10 @@ export async function orchestrate(todos: PlannedTodo[], options: OrchestrateOpti
     await onEvent({ type: "todo_updated", key, status, summary });
   };
 
-  const run: TaskRunner = async (todo) => {
+  const run: TaskRunner = async (todo, sandbox) => {
     await onEvent({ type: "todo_updated", key: todo.key, status: "RUNNING" });
     try {
-      return await runTask(todo, backgroundFor(todo, states));
+      return await runTask(todo, { background: backgroundFor(todo, states), ...(sandbox ? { sandbox } : {}) });
     } catch (error) {
       return { ok: false, summary: messageOf(error) };
     }

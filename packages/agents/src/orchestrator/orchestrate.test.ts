@@ -18,7 +18,7 @@ async function play(options: Partial<OrchestrateOptions> = {}, todos = plan) {
 test("runs levels in order and hands results to dependents", async () => {
   const backgrounds: Record<string, string> = {};
   const { log, completed } = await play({
-    runTask: async ({ key }, background) => {
+    runTask: async ({ key }, { background }) => {
       backgrounds[key] = background;
       return { ok: true, summary: `${key} summary` };
     },

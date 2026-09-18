@@ -51,9 +51,11 @@ export {
   type LevelStrategy,
   type OrchestrateOptions,
   type OrchestrationResult,
+  type TaskContext,
   type TaskOutcome,
   type TaskRunner,
   type TaskState,
 } from "./orchestrator/orchestrate";
 export { ScopedSandbox } from "./sandbox/scoped";
 export { WORKTREE_DIRECTORY, WorktreeManager, type Worktree } from "./orchestrator/worktrees";
+export { PARALLEL_TODOS, inParallel, inPool, type ParallelOptions } from "./orchestrator/parallel";
