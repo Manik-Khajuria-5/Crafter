@@ -9,7 +9,7 @@ export class GitError extends Error {
   }
 }
 
-const IDENTITY = "-c user.name=crafter -c user.email=crafter@localhost";
+export const IDENTITY = "-c user.name=crafter -c user.email=crafter@localhost";
 
 const PREPARE = [
   "if [ ! -e .git ]; then git init -q -b main; fi",

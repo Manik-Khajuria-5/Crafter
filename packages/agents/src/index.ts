@@ -59,3 +59,4 @@ export {
 export { ScopedSandbox } from "./sandbox/scoped";
 export { WORKTREE_DIRECTORY, WorktreeManager, type Worktree } from "./orchestrator/worktrees";
 export { PARALLEL_TODOS, inParallel, inPool, type ParallelOptions } from "./orchestrator/parallel";
+export { LevelMerger, type Conflict, type ConflictResolver, type LevelMergerOptions } from "./orchestrator/merge";
