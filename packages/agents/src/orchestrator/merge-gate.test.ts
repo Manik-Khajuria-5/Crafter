@@ -14,12 +14,13 @@ function level(statuses: Record<string, TodoStatus>, isLast = false): FinishedLe
 
 test("reports every error of the merged app", async () => {
   const events: AgentEvent[] = [];
-  const verdict = await checkLevel(level({ store: "DONE" }), { check: async () => [broken], onEvent: (event) => void events.push(event) });
-  expect(verdict).toEqual({ passed: false, errors: [broken] });
-  expect(events).toEqual([expect.objectContaining({ type: "build_error", file: "src/App.tsx", message: "TS1" })]);
+  const ownership = { todos: [todo("store")], touched: new Map([["store", ["src/App.tsx"]]]) };
+  const verdict = await checkLevel(level({ store: "DONE" }), { ownership, check: async () => [broken], onEvent: (event) => void events.push(event) });
+  expect(verdict).toEqual({ passed: false, errors: [{ ...broken, task: "store" }] });
+  expect(events).toEqual([expect.objectContaining({ type: "build_error", file: "src/App.tsx", message: "TS1", task: "store" })]);
 });
 
 test("a level that changed nothing is not checked", async () => {
   const check = async () => Promise.reject(new Error("should not run"));
-  expect((await checkLevel(level({ store: "FAILED" }), { check, onEvent: () => undefined })).passed).toBe(true);
+  expect((await checkLevel(level({ store: "FAILED" }), { check, ownership: { todos: [], touched: new Map() }, onEvent: () => undefined })).passed).toBe(true);
 });

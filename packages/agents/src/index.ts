@@ -62,3 +62,4 @@ export { PARALLEL_TODOS, inParallel, inPool, type ParallelOptions } from "./orch
 export { LevelMerger, type Conflict, type ConflictResolver, type LevelMergerOptions } from "./orchestrator/merge";
 export { conflictResolver, resolver } from "./subagents/resolver";
 export { checkLevel, type GateVerdict, type MergeGateOptions } from "./orchestrator/merge-gate";
+export { assignErrors, describeOwners, ownerOf, type OwnedError, type Ownership } from "./orchestrator/ownership";
