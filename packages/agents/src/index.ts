@@ -61,5 +61,5 @@ export { WORKTREE_DIRECTORY, WorktreeManager, type Worktree } from "./orchestrat
 export { PARALLEL_TODOS, inParallel, inPool, type ParallelOptions } from "./orchestrator/parallel";
 export { LevelMerger, type Conflict, type ConflictResolver, type LevelMergerOptions } from "./orchestrator/merge";
 export { conflictResolver, resolver } from "./subagents/resolver";
-export { checkLevel, type GateVerdict, type MergeGateOptions } from "./orchestrator/merge-gate";
+export { MAX_FIX_ATTEMPTS, checkLevel, type FixRequest, type GateVerdict, type MergeGateOptions } from "./orchestrator/merge-gate";
 export { assignErrors, describeOwners, ownerOf, type OwnedError, type Ownership } from "./orchestrator/ownership";

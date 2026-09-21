@@ -16,7 +16,7 @@ test("reports every error of the merged app", async () => {
   const events: AgentEvent[] = [];
   const ownership = { todos: [todo("store")], touched: new Map([["store", ["src/App.tsx"]]]) };
   const verdict = await checkLevel(level({ store: "DONE" }), { ownership, check: async () => [broken], onEvent: (event) => void events.push(event) });
-  expect(verdict).toEqual({ passed: false, errors: [{ ...broken, task: "store" }] });
+  expect(verdict).toEqual({ passed: false, errors: [{ ...broken, task: "store" }], issues: [], attempts: 0 });
   expect(events).toEqual([expect.objectContaining({ type: "build_error", file: "src/App.tsx", message: "TS1", task: "store" })]);
 });
 
