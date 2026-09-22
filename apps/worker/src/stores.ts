@@ -1,5 +1,5 @@
 import { E2BSandbox, closeToolCalls, describeEarlierRuns, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
-import { contextMessages, messages, projects, runs, type Database } from "@crafter/db";
+import { contextMessages, listTodos, messages, projects, runs, type Database } from "@crafter/db";
 import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import type { ProjectStore, SandboxProvider } from "./process-run";
 
@@ -61,6 +61,10 @@ export function createProjectStore(db: Database): ProjectStore {
       const [run] = await db.select({ status: runs.status, rounds: runs.rounds }).from(runs).where(eq(runs.id, runId));
       if (!run) throw new Error(`run ${runId} no longer exists`);
       return { ...run, messages: await savedContext(runId) };
+    },
+    async todos(runId) {
+      const rows = await listTodos(db, runId);
+      return rows.map(({ key, title, detail, role, dependsOn, files, status, summary }) => ({ key, title, detail, role, dependsOn, files, status, summary: summary ?? "" }));
     },
     async remember(runId, message) {
       const [row] = await db.select({ saved: count() }).from(contextMessages).where(eq(contextMessages.runId, runId));

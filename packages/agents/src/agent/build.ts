@@ -28,7 +28,7 @@ export type BuildDeps = {
 
 export type BuildOutcome = { result: RepairResult; previewUrl: string };
 
-function stopReason(signal: AbortSignal | undefined): string {
+export function stopReason(signal: AbortSignal | undefined): string {
   return typeof signal?.reason === "string" ? signal.reason : "stopped by user";
 }
 

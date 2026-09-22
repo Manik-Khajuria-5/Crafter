@@ -30,8 +30,9 @@ async function findErrors({ check, onEvent, ownership }: MergeGateOptions): Prom
 
 export async function checkLevel(level: FinishedLevel, options: MergeGateOptions): Promise<GateVerdict> {
   const { fix, review, signal, maxAttempts = MAX_FIX_ATTEMPTS } = options;
+  const anyDone = [...level.states.values()].some((state) => state.status === "DONE");
   const changed = level.todos.some(({ key }) => level.states.get(key)?.status === "DONE");
-  if (!changed && !level.isLast) return { passed: true, errors: [], issues: [], attempts: 0 };
+  if (!anyDone || (!changed && !level.isLast)) return { passed: true, errors: [], issues: [], attempts: 0 };
   for (let attempts = 0; ; attempts += 1) {
     const errors = await findErrors(options);
     const ready = errors.length === 0 && level.isLast && !signal?.aborted;

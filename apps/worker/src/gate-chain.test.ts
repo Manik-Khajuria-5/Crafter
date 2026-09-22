@@ -48,7 +48,7 @@ async function work(answers: GateAnswers, coder = new FakeProvider([])) {
 const prompt = async (text: string) => (await harness.call("alice", "POST", `/projects/${projectId}/runs`, { prompt: text })).body.run.id as string;
 const runRow = async (id: string) => (await harness.call("alice", "GET", `/runs/${id}`)).body.run;
 const unclear: GateAnswers = {
-  complexity: { reason: "several screens", isComplex: true },
+  complexity: { reason: "one screen", isComplex: false },
   clarify: { questions: [{ question: "What do you sell?", options: ["Books", "Shoes"] }] },
 };
 
@@ -58,7 +58,7 @@ test("an unclear prompt pauses without a sandbox, then builds with the answers o
   expect(await runRow(runId)).toMatchObject({ status: "CLARIFICATION_NEEDED", finishedAt: null });
   expect(booted).toBe(0);
   const [project] = await harness.db.select().from(projects).where(eq(projects.id, projectId));
-  expect(project!.isComplex).toBe(true);
+  expect(project!.isComplex).toBe(false);
 
   const answers = [{ questionId: "q1", answer: "Books" }];
   expect((await harness.call("alice", "POST", `/runs/${runId}/continue`, { answers })).status).toBe(202);

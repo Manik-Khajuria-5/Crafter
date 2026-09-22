@@ -1,4 +1,4 @@
-import { runBuild, type BuildOutcome, type ChatMessage, type ComplexityCache, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox } from "@crafter/agents";
+import { runBuild, runComplexBuild, type ChatMessage, type ComplexityCache, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox, type SavedTodo } from "@crafter/agents";
 import type { Logger, RunJob, RunStatus } from "@crafter/shared";
 import { promptWithAnswers, runGates } from "./gates";
 import type { ProjectRestorer } from "./restore";
@@ -17,6 +17,7 @@ export interface ProjectStore {
   history(projectId: string, excludeRunId: string): Promise<ProjectHistory>;
   complexity(projectId: string): ComplexityCache;
   progress(runId: string): Promise<RunProgress>;
+  todos(runId: string): Promise<SavedTodo[]>;
   remember(runId: string, message: ChatMessage): Promise<void>;
 }
 
@@ -44,16 +45,16 @@ async function neverBuilt(projectId: string, projects: ProjectStore): Promise<bo
   return !state?.sandboxId && (await projects.complexity(projectId).read()) === null;
 }
 
-export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildOutcome | undefined> {
+export async function processRun(job: RunJob, deps: ProcessDeps): Promise<void> {
   if (deps.signal?.aborted) {
     await deps.onEvent({ type: "run_stopped", reason: "stopped before it started" });
-    return undefined;
+    return;
   }
   try {
     const progress = await deps.projects.progress(job.runId);
     if (progress.status !== "IN_PROGRESS") {
       deps.logger.warn({ status: progress.status }, "skipping a job for a run that is not in progress");
-      return undefined;
+      return;
     }
     const openProject = () => openSandbox({ projectId: job.projectId, runId: job.runId }, deps);
     if (job.kind === "rewind") {
@@ -61,43 +62,49 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
       const previewUrl = await rewindProject(job, sandbox, deps);
       await deps.projects.saveSandbox(job.projectId, sandbox.id, previewUrl);
       await sandbox.keepAlive(deps.keepAliveMs ?? PREVIEW_KEEP_ALIVE_MS);
-      return undefined;
+      return;
     }
     const { messages: history, earlierWork }: ProjectHistory = job.kind === "start" ? { messages: [] } : await deps.projects.history(job.projectId, job.runId);
     const fresh = progress.messages.length === 0;
-    if (fresh && job.kind !== "continue") {
+    const saved = fresh ? await deps.projects.todos(job.runId) : [];
+    const firstBuild = job.kind !== "followup" || (await neverBuilt(job.projectId, deps.projects));
+    if (fresh && saved.length === 0 && job.kind !== "continue") {
       await deps.onEvent({ type: "run_started", prompt: job.prompt });
       const { registry, onEvent, signal } = deps;
       const complexity = deps.projects.complexity(job.projectId);
-      const firstBuild = job.kind === "start" || (await neverBuilt(job.projectId, deps.projects));
       const verdict = await runGates(job, { registry, onEvent, complexity, history, firstBuild, ...(signal ? { signal } : {}) });
-      if (verdict !== "build") return undefined;
+      if (verdict !== "build") return;
     }
     const sandbox = await openProject();
     const prompt = job.kind === "continue" ? promptWithAnswers(job.prompt, job.answers ?? []) : job.prompt;
-    const outcome = await runBuild(prompt, {
+    const shared = {
       sandbox,
-      history,
-      ...(earlierWork ? { priorSummary: earlierWork } : {}),
-      announced: fresh,
-      resume: progress.messages,
       firstRound: progress.rounds,
-      onMessage: (message) => deps.projects.remember(job.runId, message),
       registry: deps.registry,
       onEvent: deps.onEvent,
-      onRound: async (record) => deps.onRound?.(record, sandbox.id),
+      onRound: async (record: RoundRecord) => deps.onRound?.(record, sandbox.id),
       ...(deps.signal ? { signal: deps.signal } : {}),
-    });
-    await deps.projects.saveSandbox(job.projectId, sandbox.id, outcome.previewUrl);
+    };
+    const buildWithTeam = () => runComplexBuild(prompt, { ...shared, saved });
+    const buildAlone = () =>
+      runBuild(prompt, {
+        ...shared,
+        history,
+        ...(earlierWork ? { priorSummary: earlierWork } : {}),
+        announced: fresh,
+        resume: progress.messages,
+        onMessage: (message) => deps.projects.remember(job.runId, message),
+      });
+    const needsTeam = saved.length > 0 || (fresh && firstBuild && (await deps.projects.complexity(job.projectId).read()) === true);
+    const { previewUrl } = await (needsTeam ? buildWithTeam() : buildAlone());
+    await deps.projects.saveSandbox(job.projectId, sandbox.id, previewUrl);
     await sandbox.keepAlive(deps.keepAliveMs ?? PREVIEW_KEEP_ALIVE_MS);
-    return outcome;
   } catch (error) {
     if (deps.signal?.aborted) {
       await deps.onEvent({ type: "run_stopped", reason: typeof deps.signal.reason === "string" ? deps.signal.reason : "stopped by user" });
-      return undefined;
+      return;
     }
     deps.logger.error({ err: error, runId: job.runId }, "run crashed");
     await deps.onEvent({ type: "run_failed", error: error instanceof Error ? error.message : String(error) });
-    return undefined;
   }
 }
