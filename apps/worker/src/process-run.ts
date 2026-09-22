@@ -7,12 +7,14 @@ import { openSandbox } from "./sandboxes";
 
 export type ProjectSandboxState = { sandboxId: string | null };
 
+export type ProjectHistory = { messages: ChatMessage[]; earlierWork?: string };
+
 export type RunProgress = { status: RunStatus; messages: ChatMessage[]; rounds: number };
 
 export interface ProjectStore {
   sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
   saveSandbox(projectId: string, sandboxId: string, previewUrl: string | null): Promise<void>;
-  history(projectId: string, excludeRunId: string): Promise<ChatMessage[]>;
+  history(projectId: string, excludeRunId: string): Promise<ProjectHistory>;
   complexity(projectId: string): ComplexityCache;
   progress(runId: string): Promise<RunProgress>;
   remember(runId: string, message: ChatMessage): Promise<void>;
@@ -61,7 +63,7 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
       await sandbox.keepAlive(deps.keepAliveMs ?? PREVIEW_KEEP_ALIVE_MS);
       return undefined;
     }
-    const history = job.kind === "start" ? [] : await deps.projects.history(job.projectId, job.runId);
+    const { messages: history, earlierWork }: ProjectHistory = job.kind === "start" ? { messages: [] } : await deps.projects.history(job.projectId, job.runId);
     const fresh = progress.messages.length === 0;
     if (fresh && job.kind !== "continue") {
       await deps.onEvent({ type: "run_started", prompt: job.prompt });
@@ -76,6 +78,7 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<BuildO
     const outcome = await runBuild(prompt, {
       sandbox,
       history,
+      ...(earlierWork ? { priorSummary: earlierWork } : {}),
       announced: fresh,
       resume: progress.messages,
       firstRound: progress.rounds,

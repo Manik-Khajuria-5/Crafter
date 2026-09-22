@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { messages, projects, runs, users, type DbHandle } from "@crafter/db";
 import { createTestDb } from "@crafter/db/testing";
-import { createProjectStore } from "./stores";
+import { HISTORY_RUNS, createProjectStore } from "./stores";
 
 let handle: DbHandle;
 
@@ -23,7 +23,7 @@ test("history replays earlier runs as alternating turns, excluding the current r
     { projectId, runId: current!.id, role: "user", content: "make it blue", createdAt: at(3) },
   ]);
   const store = createProjectStore(handle.db);
-  expect(await store.history(projectId, current!.id)).toEqual([
+  expect((await store.history(projectId, current!.id)).messages).toEqual([
     { role: "user", content: [{ type: "text", text: "build a timer" }] },
     { role: "assistant", content: [{ type: "text", text: "Built a timer." }] },
   ]);
@@ -43,7 +43,23 @@ test("a run's saved conversation replaces its plain messages and survives odd ch
   const progress = await store.progress(run!.id);
   expect(progress.rounds).toBe(2);
   expect(progress.messages[0]).toEqual({ role: "user", content: [{ type: "text", text: "one \\u0000" }] });
-  const history = await store.history(projectId, crypto.randomUUID());
+  const { messages: history, earlierWork } = await store.history(projectId, crypto.randomUUID());
+  expect(earlierWork).toBeUndefined();
   expect(history.slice(0, 2)).toEqual(progress.messages);
   expect(history[2]!.content[0]).toMatchObject({ type: "tool_result", toolUseId: "t1", isError: true });
+});
+
+test("runs that no longer fit the history are recalled as short summaries", async () => {
+  await handle.db.insert(users).values({ id: "u1", email: "a@b.c", name: "A" });
+  const [project] = await handle.db.insert(projects).values({ ownerId: "u1", name: "P" }).returning();
+  const projectId = project!.id;
+  const rows = Array.from({ length: HISTORY_RUNS + 2 }, (_, index) => ({
+    projectId,
+    prompt: `ask ${index}`,
+    summary: `result ${index}`,
+    createdAt: new Date(Date.UTC(2026, 7, 1, 0, index)),
+  }));
+  await handle.db.insert(runs).values(rows);
+  const { earlierWork } = await createProjectStore(handle.db).history(projectId, crypto.randomUUID());
+  expect(earlierWork).toBe("- Asked: ask 0\n  Result: result 0\n- Asked: ask 1\n  Result: result 1");
 });

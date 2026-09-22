@@ -1,9 +1,10 @@
-import { E2BSandbox, closeToolCalls, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
+import { E2BSandbox, closeToolCalls, describeEarlierRuns, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
 import { contextMessages, messages, projects, runs, type Database } from "@crafter/db";
 import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import type { ProjectStore, SandboxProvider } from "./process-run";
 
 export const HISTORY_RUNS = 20;
+export const EARLIER_RUNS = 30;
 export const HISTORY_CHARS = 200_000;
 
 const withoutNul = <T>(value: T): T =>
@@ -30,19 +31,22 @@ export function createProjectStore(db: Database): ProjectStore {
     },
     async history(projectId, excludeRunId) {
       const earlier = await db
-        .select({ id: runs.id })
+        .select({ id: runs.id, prompt: runs.prompt, summary: runs.summary })
         .from(runs)
         .where(and(eq(runs.projectId, projectId), ne(runs.id, excludeRunId)))
         .orderBy(desc(runs.createdAt))
-        .limit(HISTORY_RUNS);
+        .limit(HISTORY_RUNS + EARLIER_RUNS);
       let history: ChatMessage[] = [];
-      for (const { id } of earlier) {
+      let replayed = 0;
+      for (const { id } of earlier.slice(0, HISTORY_RUNS)) {
         const saved = await savedContext(id);
         const turn = saved.length > 0 ? [...saved, ...closeToolCalls(saved)] : await transcript(id);
         if (history.length > 0 && messageChars(turn) + messageChars(history) > HISTORY_CHARS) break;
         history = [...turn, ...history];
+        replayed += 1;
       }
-      return history;
+      const forgotten = earlier.slice(replayed).reverse();
+      return { messages: history, ...(forgotten.length > 0 ? { earlierWork: describeEarlierRuns(forgotten) } : {}) };
     },
     complexity: (projectId) => ({
       async read() {

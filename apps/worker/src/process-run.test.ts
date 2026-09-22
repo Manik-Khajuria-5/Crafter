@@ -13,7 +13,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const events: AgentEvent[] = [];
   const created: Sandbox[] = [];
   const deps: ProcessDeps = {
-    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => [], complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "IN_PROGRESS", messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
+    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => ({ messages: [] }), complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "IN_PROGRESS", messages: [], rounds: 0 }), remember: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
       connect: async () => Promise.reject(new SandboxGoneError("dead")),
       create: async () => created[created.push(ready()) - 1]!,
