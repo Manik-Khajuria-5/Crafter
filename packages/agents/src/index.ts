@@ -65,3 +65,4 @@ export { MAX_FIX_ATTEMPTS, checkLevel, type FixRequest, type GateVerdict, type M
 export { assignErrors, describeOwners, ownerOf, type OwnedError, type Ownership } from "./orchestrator/ownership";
 export { describeEarlierRuns, plainSummary, summarizeRun, type EarlierRun, type RunReport } from "./orchestrator/summary";
 export { FIX_TASK, REVIEW_TASK, runComplexBuild, type ComplexBuildDeps, type ComplexOutcome, type SavedTodo } from "./orchestrator/complex-build";
+export { TeamNotes, type TeamNote } from "./orchestrator/notes";

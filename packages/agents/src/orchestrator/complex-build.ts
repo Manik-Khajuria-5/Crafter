@@ -15,6 +15,7 @@ import { TEAM } from "../subagents/team";
 import { runTester } from "../subagents/tester";
 import { LevelMerger } from "./merge";
 import { checkLevel, type FixRequest, type GateVerdict } from "./merge-gate";
+import { NOTES_RULE, TeamNotes } from "./notes";
 import { orchestrate, type FinishedLevel, type TaskContext, type TaskOutcome, type TaskState } from "./orchestrate";
 import { describeOwners } from "./ownership";
 import { inParallel } from "./parallel";
@@ -68,24 +69,26 @@ export async function runComplexBuild(goal: string, deps: ComplexBuildDeps): Pro
   if (saved.length === 0) await onEvent({ type: "todo_planned", todos });
 
   const agentDeps: SubAgentDeps = { ...shared, sandbox, previewUrl, skills: await defaultSkills(), ...(deps.budget ? { budget: deps.budget } : {}) };
+  const notes = await TeamNotes.load(sandbox);
   const merger = new LevelMerger({ sandbox, onEvent, resolve: conflictResolver(agentDeps) });
   const overall = [`The whole app, for orientation only:\n${goal}`, ...(background ? [background] : [])].join("\n\n");
 
   const runTask = async (todo: PlannedTodo, context: TaskContext): Promise<TaskOutcome> => {
     const { title, detail, files, key, role } = todo;
-    const task = { title, detail, files, background: [overall, context.background].filter(Boolean).join("\n\n") };
+    const task = { title, detail, files, background: [overall, notes.describe(), context.background].filter(Boolean).join("\n\n") };
     const report = await TEAM[role].run(task, {
       ...agentDeps,
       sandbox: context.sandbox ?? sandbox,
       onEvent: forTask(onEvent, key),
-      extraRules: [WORKTREE_RULE],
+      extraTools: [notes.toolFor(title)],
+      extraRules: [WORKTREE_RULE, NOTES_RULE],
     });
     return { ok: report.ok, summary: report.ok ? report.summary : `stopped early: ${report.status}` };
   };
 
   const fix = async ({ level, ...request }: FixRequest) => {
-    const owners = describeOwners(request.errors, todos, level.states);
-    const work = runDebugger({ ...request, goal, ...(owners ? { background: owners } : {}) }, { ...agentDeps, onEvent: forTask(onEvent, FIX_TASK) });
+    const known = [describeOwners(request.errors, todos, level.states), notes.describe()].filter(Boolean).join("\n\n");
+    const work = runDebugger({ ...request, goal, ...(known ? { background: known } : {}) }, { ...agentDeps, onEvent: forTask(onEvent, FIX_TASK) });
     await work.catch(() => undefined);
   };
 
