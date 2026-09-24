@@ -8,3 +8,4 @@ export * from "./snapshots";
 export * from "./todos";
 export * from "./settings";
 export * from "./context";
+export * from "./designs";

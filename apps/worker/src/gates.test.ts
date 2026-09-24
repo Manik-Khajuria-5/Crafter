@@ -1,18 +1,21 @@
 import { expect, test } from "bun:test";
 import { gateProvider, type GateAnswers } from "@crafter/agents/testing";
 import type { AgentEvent, RunJob } from "@crafter/shared";
+import type { Decisions } from "./decisions";
 import { promptWithAnswers, runGates } from "./gates";
 
 const start: RunJob = { runId: crypto.randomUUID(), projectId: crypto.randomUUID(), prompt: "a shop", kind: "start" };
 
-async function gates(answers: GateAnswers, firstBuild = true) {
+async function gates(answers: GateAnswers, firstBuild = true, job: RunJob = start, decisions: Decisions = { answers: [], preferences: [] }) {
   const llm = gateProvider(answers);
   const events: AgentEvent[] = [];
   const sizes: boolean[] = [];
-  const verdict = await runGates(start, {
+  const verdict = await runGates(job, {
     registry: { forRole: () => ({ provider: "fake", model: "fake", maxTokens: 100, llm }) },
     onEvent: (event) => void events.push(event),
-    complexity: { read: async () => null, write: async (value) => void sizes.push(value) },
+    complexity: { read: async () => sizes.at(-1) ?? (job.kind === "continue" ? true : null), write: async (value) => void sizes.push(value) },
+    decisions,
+    saveDesigns: async (designs) => designs.map(({ title }, index) => ({ id: `d${index + 1}`, title })),
     history: [],
     firstBuild,
   });
@@ -20,9 +23,9 @@ async function gates(answers: GateAnswers, firstBuild = true) {
 }
 
 test("a clear request goes straight to the build and its size is remembered", async () => {
-  expect(await gates({ complexity: { reason: "big", isComplex: true } })).toEqual({
+  expect(await gates({})).toEqual({
     verdict: "build",
-    sizes: [true],
+    sizes: [false],
     asked: ["clarify", "complexity", "triage"],
     events: [],
   });
@@ -48,4 +51,14 @@ test("answers become part of the prompt", () => {
   const answers = [{ questionId: "q1", question: "What do you sell?", answer: "Books" }];
   expect(promptWithAnswers("a shop", answers)).toBe("a shop\n\nMy answers to your questions:\n- What do you sell?\n  Books");
   expect(promptWithAnswers("a shop", [])).toContain("Choose sensible defaults");
+});
+
+test("a big request pauses to let the user pick a design, once", async () => {
+  const html = "<html><body>shop</body></html>";
+  const big = { complexity: { reason: "big", isComplex: true }, design: { title: "Calm", html } };
+  const variants = ["d1", "d2", "d3"].map((id) => ({ id, title: "Calm", previewUrl: `/runs/${start.runId}/designs/${id}` }));
+  expect(await gates(big)).toMatchObject({ verdict: "paused", events: [{ type: "select_design", variants }] });
+  const job: RunJob = { ...start, kind: "continue" };
+  expect((await gates(big, true, job, { lastPause: "clarification_needed", answers: [], preferences: [] })).asked).toEqual(["design", "design", "design"]);
+  expect(await gates(big, true, job, { lastPause: "select_design", answers: [], preferences: [] })).toMatchObject({ verdict: "build", asked: [] });
 });

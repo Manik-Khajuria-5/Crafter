@@ -1,14 +1,13 @@
 import { E2BSandbox, closeToolCalls, describeEarlierRuns, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
 import { contextMessages, listTodos, messages, projects, runs, type Database } from "@crafter/db";
-import { and, asc, count, desc, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ne } from "drizzle-orm";
+import { createDecisionStore } from "./decisions";
 import type { ProjectStore, SandboxProvider } from "./process-run";
+import { withoutNul } from "./text";
 
 export const HISTORY_RUNS = 20;
 export const EARLIER_RUNS = 30;
 export const HISTORY_CHARS = 200_000;
-
-const withoutNul = <T>(value: T): T =>
-  JSON.parse(JSON.stringify(value, (_key, item: unknown) => (typeof item === "string" ? item.replaceAll("\0", "") : item))) as T;
 
 export function createProjectStore(db: Database): ProjectStore {
   async function savedContext(runId: string): Promise<ChatMessage[]> {
@@ -22,6 +21,15 @@ export function createProjectStore(db: Database): ProjectStore {
   }
 
   return {
+    ...createDecisionStore(db),
+    async hasBuilt(projectId) {
+      const [built] = await db
+        .select({ id: runs.id })
+        .from(runs)
+        .where(and(eq(runs.projectId, projectId), gt(runs.rounds, 0)))
+        .limit(1);
+      return built !== undefined;
+    },
     async sandboxState(projectId) {
       const [row] = await db.select({ sandboxId: projects.sandboxId }).from(projects).where(eq(projects.id, projectId));
       return row;

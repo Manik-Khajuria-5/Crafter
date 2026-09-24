@@ -1,6 +1,7 @@
 import { runBuild, runComplexBuild, type ChatMessage, type ComplexityCache, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox, type SavedTodo } from "@crafter/agents";
 import type { Logger, RunJob, RunStatus } from "@crafter/shared";
-import { promptWithAnswers, runGates } from "./gates";
+import type { DecisionStore } from "./decisions";
+import { briefFor, runGates } from "./gates";
 import type { ProjectRestorer } from "./restore";
 import { rewindProject } from "./rewind";
 import { openSandbox } from "./sandboxes";
@@ -11,7 +12,8 @@ export type ProjectHistory = { messages: ChatMessage[]; earlierWork?: string };
 
 export type RunProgress = { status: RunStatus; messages: ChatMessage[]; rounds: number };
 
-export interface ProjectStore {
+export interface ProjectStore extends DecisionStore {
+  hasBuilt(projectId: string): Promise<boolean>;
   sandboxState(projectId: string): Promise<ProjectSandboxState | undefined>;
   saveSandbox(projectId: string, sandboxId: string, previewUrl: string | null): Promise<void>;
   history(projectId: string, excludeRunId: string): Promise<ProjectHistory>;
@@ -40,11 +42,6 @@ export type ProcessDeps = {
 
 export const PREVIEW_KEEP_ALIVE_MS = 30 * 60 * 1000;
 
-async function neverBuilt(projectId: string, projects: ProjectStore): Promise<boolean> {
-  const state = await projects.sandboxState(projectId);
-  return !state?.sandboxId && (await projects.complexity(projectId).read()) === null;
-}
-
 export async function processRun(job: RunJob, deps: ProcessDeps): Promise<void> {
   if (deps.signal?.aborted) {
     await deps.onEvent({ type: "run_stopped", reason: "stopped before it started" });
@@ -67,16 +64,19 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<void> 
     const { messages: history, earlierWork }: ProjectHistory = job.kind === "start" ? { messages: [] } : await deps.projects.history(job.projectId, job.runId);
     const fresh = progress.messages.length === 0;
     const saved = fresh ? await deps.projects.todos(job.runId) : [];
-    const firstBuild = job.kind !== "followup" || (await neverBuilt(job.projectId, deps.projects));
-    if (fresh && saved.length === 0 && job.kind !== "continue") {
-      await deps.onEvent({ type: "run_started", prompt: job.prompt });
-      const { registry, onEvent, signal } = deps;
-      const complexity = deps.projects.complexity(job.projectId);
-      const verdict = await runGates(job, { registry, onEvent, complexity, history, firstBuild, ...(signal ? { signal } : {}) });
+    const firstBuild = job.kind !== "followup" || !(await deps.projects.hasBuilt(job.projectId));
+    const decisions = await deps.projects.decisions(job.runId);
+    if (fresh && saved.length === 0) {
+      if (job.kind !== "continue") await deps.onEvent({ type: "run_started", prompt: job.prompt });
+      const { registry, onEvent, projects, signal } = deps;
+      const complexity = projects.complexity(job.projectId);
+      const saveDesigns = projects.saveDesigns.bind(projects, job.runId);
+      const verdict = await runGates(job, { registry, onEvent, complexity, history, firstBuild, decisions, saveDesigns, ...(signal ? { signal } : {}) });
       if (verdict !== "build") return;
     }
     const sandbox = await openProject();
-    const prompt = job.kind === "continue" ? promptWithAnswers(job.prompt, job.answers ?? []) : job.prompt;
+    const prompt = briefFor(job.prompt, decisions);
+    const design = decisions.designId ? await deps.projects.design(job.runId, decisions.designId) : undefined;
     const shared = {
       sandbox,
       firstRound: progress.rounds,
@@ -85,7 +85,7 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<void> 
       onRound: async (record: RoundRecord) => deps.onRound?.(record, sandbox.id),
       ...(deps.signal ? { signal: deps.signal } : {}),
     };
-    const buildWithTeam = () => runComplexBuild(prompt, { ...shared, saved });
+    const buildWithTeam = () => runComplexBuild(prompt, { ...shared, saved, ...(design ? { design } : {}) });
     const buildAlone = () =>
       runBuild(prompt, {
         ...shared,

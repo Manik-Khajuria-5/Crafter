@@ -1,12 +1,14 @@
 import { FakeProvider, callTool } from "../llm/providers/fake";
 import type { LLMRequest } from "../llm/types";
 
-export type GateAnswers = { triage?: unknown; complexity?: unknown; clarify?: unknown };
+export type GateAnswers = { triage?: unknown; complexity?: unknown; clarify?: unknown; preferences?: unknown; design?: unknown };
 
 const DEFAULTS: Required<GateAnswers> = {
   triage: { kind: "build" },
   complexity: { reason: "one screen", isComplex: false },
   clarify: { questions: [] },
+  preferences: { questions: [] },
+  design: {},
 };
 
 export function gateProvider(answers: GateAnswers = {}): FakeProvider {

@@ -2,6 +2,7 @@ import type { PlannedTodo } from "@crafter/shared";
 import { stopReason } from "../agent/build";
 import type { BudgetCheck, EventSink } from "../agent/loop";
 import { forTask } from "../agent/task-events";
+import { describeDesign, type Design } from "../gates/designs";
 import type { ProviderRegistry } from "../llm/registry";
 import { BuildErrorWatcher } from "../preview/build-errors";
 import { DevServer } from "../preview/dev-server";
@@ -34,6 +35,7 @@ export type ComplexBuildDeps = {
   onEvent: EventSink;
   devServer?: DevServer;
   background?: string;
+  design?: Design;
   saved?: SavedTodo[];
   onRound?: RoundListener;
   firstRound?: number;
@@ -65,17 +67,18 @@ export async function runComplexBuild(goal: string, deps: ComplexBuildDeps): Pro
   const watcher = new BuildErrorWatcher(sandbox, devServer.logPath);
   await watcher.poll();
 
-  const todos = saved.length > 0 ? saved.map(planOnly) : await planTodos({ prompt: goal, ...(background ? { background } : {}) }, { ...shared, sandbox });
+  const styled = [background, deps.design ? describeDesign(deps.design) : ""].filter(Boolean).join("\n\n");
+  const todos = saved.length > 0 ? saved.map(planOnly) : await planTodos({ prompt: goal, ...(styled ? { background: styled } : {}) }, { ...shared, sandbox });
   if (saved.length === 0) await onEvent({ type: "todo_planned", todos });
 
   const agentDeps: SubAgentDeps = { ...shared, sandbox, previewUrl, skills: await defaultSkills(), ...(deps.budget ? { budget: deps.budget } : {}) };
   const notes = await TeamNotes.load(sandbox);
   const merger = new LevelMerger({ sandbox, onEvent, resolve: conflictResolver(agentDeps) });
-  const overall = [`The whole app, for orientation only:\n${goal}`, ...(background ? [background] : [])].join("\n\n");
+  const wholeApp = `The whole app, for orientation only:\n${goal}`;
 
   const runTask = async (todo: PlannedTodo, context: TaskContext): Promise<TaskOutcome> => {
     const { title, detail, files, key, role } = todo;
-    const task = { title, detail, files, background: [overall, notes.describe(), context.background].filter(Boolean).join("\n\n") };
+    const task = { title, detail, files, background: [wholeApp, role === "uiExpert" ? styled : background, notes.describe(), context.background].filter(Boolean).join("\n\n") };
     const report = await TEAM[role].run(task, {
       ...agentDeps,
       sandbox: context.sandbox ?? sandbox,

@@ -13,7 +13,7 @@ test("replaces a dead sandbox and reports crashes as failed runs", async () => {
   const events: AgentEvent[] = [];
   const created: Sandbox[] = [];
   const deps: ProcessDeps = {
-    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => ({ messages: [] }), complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "IN_PROGRESS", messages: [], rounds: 0 }), remember: async () => undefined, todos: async () => [], saveSandbox: async (...args) => void saved.push(args) },
+    projects: { sandboxState: async () => ({ sandboxId: "dead" }), history: async () => ({ messages: [] }), complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "IN_PROGRESS", messages: [], rounds: 0 }), remember: async () => undefined, todos: async () => [], hasBuilt: async () => false, decisions: async () => ({ answers: [], preferences: [] }), saveDesigns: async () => [], design: async () => undefined, saveSandbox: async (...args) => void saved.push(args) },
     sandboxes: {
       connect: async () => Promise.reject(new SandboxGoneError("dead")),
       create: async () => created[created.push(ready()) - 1]!,
@@ -39,7 +39,7 @@ test("a run stopped before it starts never boots a sandbox", async () => {
   controller.abort();
   const fail = () => Promise.reject(new Error("should not boot"));
   await processRun(job, {
-    projects: { sandboxState: fail, saveSandbox: fail, history: fail, complexity: () => ({ read: async () => null, write: async () => undefined }), progress: fail, remember: fail, todos: fail },
+    projects: { sandboxState: fail, saveSandbox: fail, history: fail, complexity: () => ({ read: async () => null, write: async () => undefined }), progress: fail, remember: fail, todos: fail, hasBuilt: fail, decisions: fail, saveDesigns: fail, design: fail },
     sandboxes: { connect: fail, create: fail },
     registry: { forRole: () => { throw new Error("unused"); } },
     onEvent: (event) => void events.push(event),
@@ -53,7 +53,7 @@ test("a retried job for a finished run does nothing", async () => {
   const events: AgentEvent[] = [];
   const fail = () => Promise.reject(new Error("should not run"));
   await processRun(job, {
-    projects: { sandboxState: fail, saveSandbox: fail, history: fail, remember: fail, todos: fail, complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "COMPLETED", messages: [], rounds: 1 }) },
+    projects: { sandboxState: fail, saveSandbox: fail, history: fail, remember: fail, todos: fail, hasBuilt: fail, decisions: fail, saveDesigns: fail, design: fail, complexity: () => ({ read: async () => null, write: async () => undefined }), progress: async () => ({ status: "COMPLETED", messages: [], rounds: 1 }) },
     sandboxes: { connect: fail, create: fail },
     registry: { forRole: () => { throw new Error("unused"); } },
     onEvent: (event) => void events.push(event),

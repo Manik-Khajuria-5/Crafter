@@ -50,6 +50,13 @@
       "when": 1797051395029,
       "tag": "0006_todo_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797053041808,
+      "tag": "0007_design_variants",
+      "breakpoints": true
     }
   ]
 }
