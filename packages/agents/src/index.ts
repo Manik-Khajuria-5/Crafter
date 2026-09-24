@@ -66,3 +66,4 @@ export { assignErrors, describeOwners, ownerOf, type OwnedError, type Ownership 
 export { describeEarlierRuns, plainSummary, summarizeRun, type EarlierRun, type RunReport } from "./orchestrator/summary";
 export { FIX_TASK, REVIEW_TASK, runComplexBuild, type ComplexBuildDeps, type ComplexOutcome, type SavedTodo } from "./orchestrator/complex-build";
 export { TeamNotes, type TeamNote } from "./orchestrator/notes";
+export { DIRECTIONS, describeDesign, designVariants, type Design } from "./gates/designs";
