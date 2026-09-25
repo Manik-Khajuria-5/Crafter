@@ -23,6 +23,7 @@ function answersText(answers: Answer[]): string {
 function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [{ key: `${run.id}:prompt`, role: "user", text: run.prompt }];
   const calls = new Map<string, ToolCall>();
+  let designs: { id: string; title: string }[] = [];
   for (const { id, event } of feed.events) {
     if (event.type === "tool_call") {
       const call: ToolCall = { callId: event.callId, name: event.name, input: event.input };
@@ -35,7 +36,11 @@ function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
     if (event.type === "clarification_needed") {
       entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.questions.map(({ question }) => `- ${question}`).join("\n") });
     }
+    if (event.type === "select_design") designs = event.variants;
     if (event.type === "run_resumed" && event.answers) entries.push({ key: `${run.id}:${id}`, role: "user", text: answersText(event.answers) });
+    if (event.type === "run_resumed" && event.designId) {
+      entries.push({ key: `${run.id}:${id}`, role: "user", text: `Use the design "${designs.find((design) => design.id === event.designId)?.title ?? "I picked"}"` });
+    }
     if (event.type === "run_failed") entries.push({ key: `${run.id}:${id}`, role: "error", text: event.error });
   }
   if (feed.draft) entries.push({ key: `${run.id}:draft`, role: "assistant", text: feed.draft, streaming: true });

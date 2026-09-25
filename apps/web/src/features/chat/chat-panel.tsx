@@ -1,5 +1,6 @@
 import type { Builder } from "@/features/builder";
 import { Clarification } from "@/features/clarify";
+import { DesignSelection } from "@/features/designs";
 import { StatusLine } from "@/features/feed/status-line";
 import { useSendPrompt, useStopRun } from "@/features/run/queries";
 import { useShortcuts } from "@/lib/shortcuts";
@@ -25,6 +26,7 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
       </div>
       <StatusLine feed={feed} />
       <Clarification feed={feed} />
+      <DesignSelection feed={feed} />
       <Composer
         busy={stoppable}
         placeholder={phase.composerHint}

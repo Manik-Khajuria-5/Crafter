@@ -41,6 +41,10 @@ export type Version = {
 
 export type SubmittedAnswer = { questionId: string; answer: string };
 
+export type RunReply = { answers?: SubmittedAnswer[]; designId?: string };
+
+export type Design = { id: string; title: string; html: string };
+
 export type ProjectInput = { name: string; description?: string };
 export type ProjectPatch = { name?: string; description?: string | null; starred?: boolean };
 
