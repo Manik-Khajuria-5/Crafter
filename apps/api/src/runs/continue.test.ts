@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { appendRunEvent } from "@crafter/db";
+import { appendRunEvent, designVariants } from "@crafter/db";
+import { createEventRepository } from "../events/repository";
 import { readMessages, createHarness, type Harness } from "../testing/harness";
 
 let harness: Harness;
@@ -28,13 +29,15 @@ test("answers resume the same run and reach the stream", async () => {
     projectId,
     prompt: "a shop",
     kind: "continue",
-    answers: [{ questionId: "q1", question: "What do you sell?", answer: "Books" }],
     turn: 2,
   });
   expect(await status()).toBe("IN_PROGRESS");
   expect(await harness.lock.holder(projectId)).toBe(runId);
   const stream = await harness.app.handle(new Request(`http://api.test/runs/${runId}/events`, { headers: { authorization: "Bearer alice" } }));
-  expect((await readMessages(stream, 2)).at(-1)!.message.event.type).toBe("run_resumed");
+  expect((await readMessages(stream, 2)).at(-1)!.message.event).toEqual({
+    type: "run_resumed",
+    answers: [{ questionId: "q1", question: "What do you sell?", answer: "Books" }],
+  });
 });
 
 test("only one answer wins, and only for the owner's paused run", async () => {
@@ -62,4 +65,21 @@ test("a paused run blocks new prompts until it is stopped", async () => {
   expect((await harness.call("alice", "POST", `/runs/${runId}/stop`)).status).toBe(202);
   expect(await status()).toBe("STOPPED");
   expect((await prompt()).status).toBe(201);
+});
+
+test("a chosen design is checked, stored on the stream and only shown to its owner", async () => {
+  await answer([]);
+  await harness.lock.release(projectId, runId);
+  const [design] = await harness.db.insert(designVariants).values({ runId, position: 0, title: "Calm", html: "<html></html>" }).returning();
+  const previewUrl = `/runs/${runId}/designs/${design!.id}`;
+  await appendRunEvent(harness.db, runId, { type: "select_design", variants: [{ id: design!.id, title: "Calm", previewUrl }] });
+  const pick = (body: unknown) => harness.call("alice", "POST", `/runs/${runId}/continue`, body);
+
+  expect((await harness.call("alice", "GET", previewUrl)).body.design).toEqual({ id: design!.id, title: "Calm", html: "<html></html>" });
+  expect((await harness.call("bob", "GET", previewUrl)).status).toBe(404);
+  expect((await pick({ designId: crypto.randomUUID() })).status).toBe(400);
+  expect((await pick({ answers: [{ questionId: "q1", answer: "x" }] })).status).toBe(400);
+  expect((await pick({ designId: design!.id })).status).toBe(202);
+  expect(await createEventRepository(harness.db).latest(runId, "run_resumed")).toEqual({ type: "run_resumed", designId: design!.id });
+  expect(await status()).toBe("IN_PROGRESS");
 });

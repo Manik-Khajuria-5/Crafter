@@ -1,4 +1,4 @@
-import { messages, projects, runs, type Database, type Run } from "@crafter/db";
+import { designVariants, messages, projects, runs, type Database, type Run } from "@crafter/db";
 import { PAUSED_STATUSES } from "@crafter/shared";
 import { and, desc, eq, inArray } from "drizzle-orm";
 
@@ -11,6 +11,14 @@ export function createRunRepository(db: Database) {
         await tx.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId));
         return run!;
       });
+    },
+
+    async design(runId: string, id: string) {
+      const [row] = await db
+        .select({ id: designVariants.id, title: designVariants.title, html: designVariants.html })
+        .from(designVariants)
+        .where(and(eq(designVariants.runId, runId), eq(designVariants.id, id)));
+      return row;
     },
 
     async getOwned(ownerId: string, runId: string): Promise<Run | undefined> {

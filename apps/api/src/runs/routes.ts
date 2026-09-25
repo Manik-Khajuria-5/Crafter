@@ -87,14 +87,27 @@ export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus,
       async ({ user, params, body, set }) => {
         const run = await runs.getOwned(user.id, params.id);
         if (!run) throw notFound("run");
-        await resume(run, body.answers);
+        await resume(run, body);
         set.status = 202;
         return { resumed: true };
       },
       {
         params: t.Object({ id }),
-        body: t.Object({ answers: t.Array(t.Object({ questionId: t.String(), answer: t.String({ maxLength: 2_000 }) }), { maxItems: 10 }) }),
+        body: t.Object({
+          answers: t.Optional(t.Array(t.Object({ questionId: t.String(), answer: t.String({ maxLength: 2_000 }) }), { maxItems: 10 })),
+          designId: t.Optional(id),
+        }),
       },
+    )
+    .get(
+      "/runs/:id/designs/:designId",
+      async ({ user, params }) => {
+        const run = await runs.getOwned(user.id, params.id);
+        const design = run && (await runs.design(run.id, params.designId));
+        if (!design) throw notFound("design");
+        return { design };
+      },
+      { params: t.Object({ id, designId: id }) },
     )
     .get(
       "/runs/:id",

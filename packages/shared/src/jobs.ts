@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { answerSchema } from "./events";
 
 export const RUN_QUEUE = "run-agent";
 
@@ -15,7 +14,6 @@ export const runJobSchema = z.object({
   prompt: z.string().min(1),
   kind: z.enum(["start", "followup", "rewind", "continue"]),
   rewindTo: rewindTargetSchema.optional(),
-  answers: z.array(answerSchema).optional(),
   turn: z.number().int().positive().optional(),
 });
 
