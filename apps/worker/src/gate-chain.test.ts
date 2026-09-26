@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { FakeProvider, FakeSandbox, callTool, say, textOf, type ModelRole } from "@crafter/agents";
 import { gateProvider, type GateAnswers } from "@crafter/agents/testing";
 import { createHarness, type Harness } from "@crafter/api/testing";
-import { projects } from "@crafter/db";
+import { designVariants, projects } from "@crafter/db";
 import { createLogger, parseLiveMessage } from "@crafter/shared";
 import { eq } from "drizzle-orm";
 import { createEventSink, type Publisher } from "./event-sink";
@@ -26,7 +26,7 @@ afterEach(() => harness.close());
 
 const boot = async () => {
   booted += 1;
-  return new FakeSandbox({ "package.json": "{}" }, `sbx-${booted}`).onExec("test -f", ok()).onExec("curl", ok("200")).onExec("tail -c", ok()).onExec("npx tsc", ok());
+  return new FakeSandbox({ "package.json": "{}" }, `sbx-${booted}`).onExec("test -f", ok()).onExec("curl", ok("200")).onExec("tail -c", ok()).onExec("npx tsc", ok()).onExec(/worktree|for-each-ref/, ok());
 };
 const sandboxes: SandboxProvider = { create: boot, connect: boot };
 const publisher: Publisher = { publish: async (_channel, raw) => harness.bus.publish(parseLiveMessage(raw)!) };
@@ -92,4 +92,40 @@ test("follow-ups on a built project only go through triage", async () => {
   await work({}, new FakeProvider([say("Built.")]));
   await prompt("make it blue");
   expect(await work(unclear, new FakeProvider([say("Blue now.")]))).toEqual(["triage"]);
+});
+
+test("a complex prompt asks, styles and shows designs before the team starts", async () => {
+  const gates: GateAnswers = {
+    complexity: { reason: "several screens", isComplex: true },
+    clarify: { questions: [{ question: "What do you sell?" }] },
+    preferences: { questions: [{ question: "Light or dark?" }] },
+    design: { title: "Calm", html: "<html><body>calm shop</body></html>" },
+  };
+  const runId = await prompt("a shop");
+  const reply = (body: unknown) => harness.call("alice", "POST", `/runs/${runId}/continue`, body);
+  const steps: unknown[] = [];
+  const step = async () => {
+    steps.push(await work(gates, gateProvider(gates)), (await runRow(runId)).status);
+  };
+  await step();
+  await reply({ answers: [{ questionId: "q1", answer: "Books" }] });
+  await step();
+  await reply({ answers: [{ questionId: "p1", answer: "Dark" }] });
+  await step();
+  expect(steps).toEqual([
+    ["clarify", "complexity", "triage"], "CLARIFICATION_NEEDED",
+    ["preferences"], "AWAITING_UI_PREFERENCE",
+    [], "AWAITING_DESIGN_SELECTION",
+  ]);
+  expect(booted).toBe(0);
+
+  const decisions = createProjectStore(harness.db);
+  const [variant] = await harness.db.select().from(designVariants).where(eq(designVariants.runId, runId));
+  expect((await reply({ designId: variant!.id })).status).toBe(202);
+  expect(await decisions.decisions(runId)).toMatchObject({ answers: [{ answer: "Books" }], preferences: [{ answer: "Dark" }], designId: variant!.id });
+
+  const planner = new FakeProvider(Array.from({ length: 9 }, () => say("no plan")));
+  await work(gates, planner);
+  const brief = textOf(planner.requests[0]!.messages[0]!.content);
+  for (const part of ["a shop", "Books", "Light or dark? Dark", "calm shop"]) expect(brief).toContain(part);
 });

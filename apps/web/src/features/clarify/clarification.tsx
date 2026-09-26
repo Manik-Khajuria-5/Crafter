@@ -9,10 +9,13 @@ export function Clarification({ feed }: { feed: RunFeed }) {
   const resume = useContinueRun();
   if (!pending || !feed.runId) return null;
   const { runId } = feed;
+  const { banner, label, title, hint } = pending.copy;
 
   return (
-    <PauseBanner key={pending.eventId} text="Crafter needs a few answers before it builds." action="Answer" label="Clarifying questions">
+    <PauseBanner key={pending.eventId} text={banner} action="Answer" label={label}>
       <QuestionsForm
+        title={title}
+        hint={hint}
         questions={pending.questions}
         sending={resume.isPending}
         error={resume.error?.message ?? null}

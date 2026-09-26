@@ -6,6 +6,8 @@ import type { SubmittedAnswer } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
 type QuestionsFormProps = {
+  title: string;
+  hint: string;
   questions: Question[];
   sending: boolean;
   error: string | null;
@@ -47,7 +49,7 @@ function QuestionField({ question, value, onChange }: FieldProps) {
   );
 }
 
-export function QuestionsForm({ questions, sending, error, onSubmit }: QuestionsFormProps) {
+export function QuestionsForm({ title, hint, questions, sending, error, onSubmit }: QuestionsFormProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const answers = questions.flatMap(({ id }) => {
     const answer = values[id]?.trim();
@@ -62,8 +64,8 @@ export function QuestionsForm({ questions, sending, error, onSubmit }: Questions
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold">A few questions first</h2>
-        <p className="text-sm text-muted-foreground">Answer what you can. Crafter picks sensible defaults for the rest.</p>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
       {questions.map((question) => (
         <QuestionField
@@ -80,7 +82,7 @@ export function QuestionsForm({ questions, sending, error, onSubmit }: Questions
       ) : null}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" disabled={sending} onClick={() => onSubmit([])}>
-          Skip and build
+          Skip
         </Button>
         <Button type="submit" disabled={sending || answers.length === 0}>
           {sending ? "Sending…" : "Continue"}

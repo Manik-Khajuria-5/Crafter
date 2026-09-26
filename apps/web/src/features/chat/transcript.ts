@@ -33,7 +33,7 @@ function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
     const call = event.type === "tool_result" ? calls.get(event.callId) : undefined;
     if (call && event.type === "tool_result") Object.assign(call, { ok: event.ok, output: event.output });
     if (event.type === "assistant_text" && event.text.trim()) entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.text });
-    if (event.type === "clarification_needed") {
+    if (event.type === "clarification_needed" || event.type === "ui_preference_needed") {
       entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.questions.map(({ question }) => `- ${question}`).join("\n") });
     }
     if (event.type === "select_design") designs = event.variants;
