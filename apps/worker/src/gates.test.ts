@@ -59,6 +59,15 @@ test("a big request pauses to let the user pick a design, once", async () => {
   const variants = ["d1", "d2", "d3"].map((id) => ({ id, title: "Calm", previewUrl: `/runs/${start.runId}/designs/${id}` }));
   expect(await gates(big)).toMatchObject({ verdict: "paused", events: [{ type: "select_design", variants }] });
   const job: RunJob = { ...start, kind: "continue" };
-  expect((await gates(big, true, job, { lastPause: "clarification_needed", answers: [], preferences: [] })).asked).toEqual(["design", "design", "design"]);
+  expect((await gates(big, true, job, { lastPause: "clarification_needed", answers: [], preferences: [] })).asked).toEqual(["design", "design", "design", "preferences"]);
   expect(await gates(big, true, job, { lastPause: "select_design", answers: [], preferences: [] })).toMatchObject({ verdict: "build", asked: [] });
+});
+
+test("style questions come before the designs and are asked once", async () => {
+  const big = { complexity: { reason: "big", isComplex: true }, preferences: { questions: [{ question: "Light or dark?" }] } };
+  expect(await gates(big)).toMatchObject({ verdict: "paused", events: [{ type: "ui_preference_needed", questions: [{ id: "p1", question: "Light or dark?" }] }] });
+  const answered: Decisions = { lastPause: "ui_preference_needed", answers: [], preferences: [{ questionId: "p1", question: "Light or dark?", answer: "Dark" }] };
+  const { verdict, asked } = await gates(big, true, { ...start, kind: "continue" }, answered);
+  expect(verdict).toBe("build");
+  expect(asked).not.toContain("preferences");
 });

@@ -1,4 +1,4 @@
-import { clarifyingQuestions, classifyComplexity, designVariants, triage, type Design, type ChatMessage, type ComplexityCache, type EventSink, type GateDeps } from "@crafter/agents";
+import { clarifyingQuestions, classifyComplexity, describePreferences, designVariants, triage, uiPreferenceQuestions, type Design, type ChatMessage, type ComplexityCache, type EventSink, type GateDeps } from "@crafter/agents";
 import type { Answer, RunJob } from "@crafter/shared";
 import type { Decisions, SavedDesign } from "./decisions";
 
@@ -31,10 +31,18 @@ async function openingGates(job: RunJob, deps: GateChainDeps, gate: GateDeps): P
 }
 
 async function designGate(job: RunJob, deps: GateChainDeps, gate: GateDeps): Promise<GateVerdict> {
-  const designs = await designVariants(briefFor(job.prompt, deps.decisions), gate);
+  const brief = [briefFor(job.prompt, deps.decisions), describePreferences(deps.decisions.preferences)].filter(Boolean).join("\n\n");
+  const designs = await designVariants(brief, gate);
   if (designs.length === 0) return "build";
   const saved = await deps.saveDesigns(designs);
   await deps.onEvent({ type: "select_design", variants: saved.map(({ id, title }) => ({ id, title, previewUrl: `/runs/${job.runId}/designs/${id}` })) });
+  return "paused";
+}
+
+async function preferenceGate(job: RunJob, deps: GateChainDeps, gate: GateDeps): Promise<GateVerdict> {
+  const questions = await uiPreferenceQuestions(briefFor(job.prompt, deps.decisions), gate);
+  if (questions.length === 0) return "build";
+  await deps.onEvent({ type: "ui_preference_needed", questions });
   return "paused";
 }
 
@@ -46,6 +54,7 @@ export async function runGates(job: RunJob, deps: GateChainDeps): Promise<GateVe
     if (verdict !== "build") return verdict;
   }
   if (!firstBuild || decisions.lastPause === "select_design" || !(await deps.complexity.read())) return "build";
+  if (decisions.lastPause !== "ui_preference_needed" && (await preferenceGate(job, deps, gate)) === "paused") return "paused";
   return designGate(job, deps, gate);
 }
 

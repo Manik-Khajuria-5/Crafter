@@ -34,6 +34,7 @@ export { askGate, conversationDigest, gatePrompt, type GateDeps } from "./gates/
 export { triage, type TriageResult } from "./gates/triage";
 export { classifyComplexity, type ComplexityCache } from "./gates/complexity";
 export { MAX_QUESTIONS, clarifyingQuestions } from "./gates/clarify";
+export { describePreferences, uiPreferenceQuestions } from "./gates/preferences";
 export { coder } from "./subagents/coder";
 export { uiExpert } from "./subagents/ui-expert";
 export { runTester, tester, type TestIssue, type Verdict } from "./subagents/tester";

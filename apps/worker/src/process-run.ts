@@ -1,4 +1,4 @@
-import { runBuild, runComplexBuild, type ChatMessage, type ComplexityCache, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox, type SavedTodo } from "@crafter/agents";
+import { describePreferences, runBuild, runComplexBuild, type ChatMessage, type ComplexityCache, type EventSink, type ProviderRegistry, type RoundRecord, type Sandbox, type SavedTodo } from "@crafter/agents";
 import type { Logger, RunJob, RunStatus } from "@crafter/shared";
 import type { DecisionStore } from "./decisions";
 import { briefFor, runGates } from "./gates";
@@ -85,7 +85,8 @@ export async function processRun(job: RunJob, deps: ProcessDeps): Promise<void> 
       onRound: async (record: RoundRecord) => deps.onRound?.(record, sandbox.id),
       ...(deps.signal ? { signal: deps.signal } : {}),
     };
-    const buildWithTeam = () => runComplexBuild(prompt, { ...shared, saved, ...(design ? { design } : {}) });
+    const style = describePreferences(decisions.preferences);
+    const buildWithTeam = () => runComplexBuild(prompt, { ...shared, saved, ...(style ? { background: style } : {}), ...(design ? { design } : {}) });
     const buildAlone = () =>
       runBuild(prompt, {
         ...shared,
