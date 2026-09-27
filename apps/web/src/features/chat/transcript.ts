@@ -25,6 +25,7 @@ function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
   const calls = new Map<string, ToolCall>();
   let designs: { id: string; title: string }[] = [];
   for (const { id, event } of feed.events) {
+    if (event.task) continue;
     if (event.type === "tool_call") {
       const call: ToolCall = { callId: event.callId, name: event.name, input: event.input };
       calls.set(event.callId, call);
