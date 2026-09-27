@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { CodePanel } from "@/features/code";
 import { DiffPanel } from "@/features/diff";
 import { HistoryPanel } from "@/features/history";
-import { PlanPanel, planOf } from "@/features/plan";
+import { PipelineStrip, PlanPanel, planOf } from "@/features/plan";
 import { PreviewPanel } from "@/features/preview";
 import { useShortcuts } from "@/lib/shortcuts";
 import type { Builder } from "./use-builder";
@@ -31,8 +31,11 @@ export function WorkspaceView(props: PanelProps) {
   useShortcuts(Object.fromEntries(tabs.map(({ id, shortcut }) => [shortcut, () => setTab(id)])));
   const Panel = PANELS[tab];
   return (
-    <WorkspaceTabs tabs={tabs} tab={tab} onChange={setTab}>
-      <Panel {...props} />
-    </WorkspaceTabs>
+    <>
+      <PipelineStrip feed={feed} />
+      <WorkspaceTabs tabs={tabs} tab={tab} onChange={setTab}>
+        <Panel {...props} />
+      </WorkspaceTabs>
+    </>
   );
 }
