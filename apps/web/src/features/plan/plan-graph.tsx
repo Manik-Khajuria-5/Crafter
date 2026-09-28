@@ -5,13 +5,14 @@ import { useTheme } from "@/app/theme";
 import { NODE_HEIGHT, NODE_WIDTH, placeItems, type PlanItem } from "./plan";
 import { TodoNode } from "./todo-node";
 
-type PlanNode = Node<{ item: PlanItem }, "todo">;
+type Select = (key: string) => void;
+type PlanNode = Node<{ item: PlanItem; onSelect: Select }, "todo">;
 
 function GraphNode({ data }: NodeProps<PlanNode>) {
   return (
     <>
       <Handle type="target" position={Position.Left} className="opacity-0" />
-      <TodoNode item={data.item} />
+      <TodoNode item={data.item} onOpen={() => data.onSelect(data.item.key)} />
       <Handle type="source" position={Position.Right} className="opacity-0" />
     </>
   );
@@ -19,7 +20,7 @@ function GraphNode({ data }: NodeProps<PlanNode>) {
 
 const NODE_TYPES = { todo: GraphNode };
 
-export function toGraph(items: PlanItem[]): { nodes: PlanNode[]; edges: Edge[] } {
+export function toGraph(items: PlanItem[], onSelect: Select): { nodes: PlanNode[]; edges: Edge[] } {
   const keys = new Set(items.map(({ key }) => key));
   return {
     nodes: placeItems(items).map(({ item, x, y }) => ({
@@ -28,8 +29,7 @@ export function toGraph(items: PlanItem[]): { nodes: PlanNode[]; edges: Edge[] }
       position: { x, y },
       width: NODE_WIDTH,
       height: NODE_HEIGHT,
-      ariaLabel: item.title,
-      data: { item },
+      data: { item, onSelect },
     })),
     edges: items.flatMap(({ key, dependsOn, status }) =>
       dependsOn.filter((name) => keys.has(name)).map((name) => ({ id: `${name}-${key}`, source: name, target: key, animated: status === "RUNNING" })),
@@ -37,9 +37,9 @@ export function toGraph(items: PlanItem[]): { nodes: PlanNode[]; edges: Edge[] }
   };
 }
 
-export default function PlanGraph({ items }: { items: PlanItem[] }) {
+export default function PlanGraph({ items, onSelect }: { items: PlanItem[]; onSelect: Select }) {
   const { theme } = useTheme();
-  const graph = useMemo(() => toGraph(items), [items]);
+  const graph = useMemo(() => toGraph(items, onSelect), [items, onSelect]);
   return (
     <ReactFlow
       nodes={graph.nodes}
@@ -47,6 +47,8 @@ export default function PlanGraph({ items }: { items: PlanItem[] }) {
       nodeTypes={NODE_TYPES}
       className={theme}
       nodesDraggable={false}
+      nodesFocusable={false}
+      edgesFocusable={false}
       nodesConnectable={false}
       deleteKeyCode={null}
       minZoom={0.3}
