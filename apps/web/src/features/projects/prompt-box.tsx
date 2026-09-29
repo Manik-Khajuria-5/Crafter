@@ -4,13 +4,14 @@ import { Textarea } from "@/components/ui/textarea";
 
 type PromptBoxProps = {
   initial?: string;
+  autoFocus?: boolean;
   pending: boolean;
   placeholder: string;
   submitLabel: string;
   onSubmit: (prompt: string) => void;
 };
 
-export function PromptBox({ initial = "", pending, placeholder, submitLabel, onSubmit }: PromptBoxProps) {
+export function PromptBox({ initial = "", autoFocus = false, pending, placeholder, submitLabel, onSubmit }: PromptBoxProps) {
   const [prompt, setPrompt] = useState(initial);
   const ready = prompt.trim().length > 0 && !pending;
 
@@ -26,6 +27,7 @@ export function PromptBox({ initial = "", pending, placeholder, submitLabel, onS
     <form onSubmit={submit} className="flex w-full flex-col gap-2 rounded-lg border border-border p-2 shadow-sm">
       <Textarea
         aria-label="Prompt"
+        autoFocus={autoFocus}
         value={prompt}
         onChange={(event) => setPrompt(event.target.value)}
         onKeyDown={onKeyDown}
