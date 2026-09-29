@@ -1,12 +1,18 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { filterProjects } from "@/features/projects/filter";
 import { ProjectCard } from "@/features/projects/project-card";
 import { useProjects } from "@/features/projects/queries";
 
 export function ProjectsPage() {
   const { data: projects, isPending, error, refetch } = useProjects();
-  const sorted = [...(projects ?? [])].sort((a, b) => Number(b.starred) - Number(a.starred));
+  const [query, setQuery] = useState("");
+  const [starredOnly, setStarredOnly] = useState(false);
+  const shown = filterProjects(projects ?? [], { query, starredOnly });
+  const hasProjects = projects !== undefined && projects.length > 0;
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
@@ -16,6 +22,14 @@ export function ProjectsPage() {
           New project
         </Link>
       </div>
+      {hasProjects ? (
+        <div className="flex gap-2">
+          <Input type="search" aria-label="Search projects" placeholder="Search projects…" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <Button variant="outline" aria-pressed={starredOnly} className="aria-pressed:bg-muted" onClick={() => setStarredOnly((on) => !on)}>
+            {starredOnly ? "★" : "☆"} Starred
+          </Button>
+        </div>
+      ) : null}
       {isPending ? <LoadingState label="Loading projects…" /> : null}
       {error ? <ErrorState title="Could not load projects" error={error} onRetry={() => void refetch()} /> : null}
       {projects?.length === 0 ? (
@@ -29,8 +43,9 @@ export function ProjectsPage() {
           }
         />
       ) : null}
+      {hasProjects && shown.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No project matches your search.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sorted.map((project) => (
+        {shown.map((project) => (
           <ProjectCard key={project.id} project={project} />
         ))}
       </div>
