@@ -1,5 +1,6 @@
 import type { AgentEventOf } from "@crafter/shared/client";
 import type { RunFeed } from "@/features/run/events-reducer";
+import { latestEvent } from "@/features/run/latest";
 
 export type DesignChoice = { eventId: number; variants: AgentEventOf<"select_design">["variants"] };
 
@@ -7,8 +8,8 @@ const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 
 
 export function pendingDesigns(feed: RunFeed): DesignChoice | null {
   if (feed.status !== "AWAITING_DESIGN_SELECTION") return null;
-  const asked = feed.events.findLast(({ event }) => event.type === "select_design");
-  return asked?.event.type === "select_design" ? { eventId: asked.id, variants: asked.event.variants } : null;
+  const asked = latestEvent(feed, "select_design");
+  return asked && { eventId: asked.id, variants: asked.event.variants };
 }
 
 export function lockedDown(html: string): string {

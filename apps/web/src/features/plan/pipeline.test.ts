@@ -1,12 +1,10 @@
-import { envelope, type AgentEvent } from "@crafter/shared/client";
+import type { AgentEvent } from "@crafter/shared/client";
 import { expect, test } from "bun:test";
-import { feedReducer, initialFeed } from "@/features/run/events-reducer";
+import { playEvents } from "@/testing/feed";
 import { activeAgents, pipelineOf } from "./pipeline";
 
 const todo = (key: string) => ({ key, title: key, detail: "", role: "coder" as const, dependsOn: [], files: [] });
-const play = (events: AgentEvent[]) =>
-  events.reduce((feed, event, index) => feedReducer(feed, { type: "message", message: envelope(index + 1, "r1", event) }), initialFeed("r1"));
-const show = (events: AgentEvent[]) => pipelineOf(play(events)).map(({ label, state }) => `${label} ${state}`);
+const show = (events: AgentEvent[]) => pipelineOf(playEvents(events)).map(({ label, state }) => `${label} ${state}`);
 
 const style: AgentEvent = { type: "ui_preference_needed", questions: [{ id: "p1", question: "Dark?" }] };
 const planned: AgentEvent = { type: "todo_planned", todos: [todo("a"), todo("b")] };
@@ -29,7 +27,7 @@ test("steps move from waiting to done", () => {
 test("lists only the agents at work right now", () => {
   const start = (task: string): AgentEvent => ({ type: "agent_started", role: "coder", title: task, task });
   const events = [planned, start("a"), start("b"), { type: "agent_finished", role: "coder", title: "a", ok: true, summary: "", task: "a" } as AgentEvent];
-  expect(activeAgents(play(events)).map(({ task }) => task)).toEqual(["b"]);
-  expect(activeAgents(play([...events, { type: "run_resumed" }]))).toEqual([]);
-  expect(activeAgents(play([...events, { type: "run_stopped" }]))).toEqual([]);
+  expect(activeAgents(playEvents(events)).map(({ task }) => task)).toEqual(["b"]);
+  expect(activeAgents(playEvents([...events, { type: "run_resumed" }]))).toEqual([]);
+  expect(activeAgents(playEvents([...events, { type: "run_stopped" }]))).toEqual([]);
 });

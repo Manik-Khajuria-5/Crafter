@@ -1,7 +1,8 @@
-import { envelope } from "@crafter/shared/client";
+import { envelope, type AgentEvent } from "@crafter/shared/client";
 import { expect, test } from "bun:test";
 import { initialFeed } from "@/features/run/events-reducer";
 import type { Run } from "@/lib/api/types";
+import { playEvents } from "@/testing/feed";
 import { buildTranscript } from "./transcript";
 
 const run = (id: string, createdAt: string, extra: Partial<Run> = {}): Run => ({
@@ -56,4 +57,16 @@ test("shows the questions asked and the answers given", () => {
   };
   expect(texts(answers)).toEqual(["user: prompt r1", "assistant: - Who is it for?", "user: Who is it for?\nTeams"]);
   expect(texts([]).at(-1)).toBe("user: Skipped the questions");
+});
+
+test("a team run shows its plan and choices, not the work of every agent", () => {
+  const events: AgentEvent[] = [
+    { type: "select_design", variants: [{ id: "d1", title: "Calm", previewUrl: "/x" }] },
+    { type: "run_resumed", designId: "d1" },
+    { type: "todo_planned", todos: [{ key: "store", title: "Contact store", detail: "", role: "coder", dependsOn: [], files: [] }] },
+    { type: "assistant_text", text: "Working on the store.", task: "store" },
+    { type: "tool_call", callId: "c1", name: "write_file", input: {}, task: "store" },
+  ];
+  const texts = buildTranscript([run("r1", "2026-08-17T10:00:00Z")], playEvents(events)).map((entry) => ("text" in entry ? entry.text : entry.role));
+  expect(texts).toEqual(["prompt r1", 'Use the design "Calm"', expect.stringContaining("- Contact store")]);
 });

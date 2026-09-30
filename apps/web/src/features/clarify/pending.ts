@@ -1,11 +1,12 @@
-import type { AgentEventType, Question, RunStatus } from "@crafter/shared/client";
+import type { Question, RunStatus } from "@crafter/shared/client";
 import type { RunFeed } from "@/features/run/events-reducer";
+import { latestEvent } from "@/features/run/latest";
 
 export type QuestionCopy = { banner: string; label: string; title: string; hint: string };
 
 export type PendingQuestions = { eventId: number; questions: Question[]; copy: QuestionCopy };
 
-const KINDS: Partial<Record<RunStatus, { type: AgentEventType; copy: QuestionCopy }>> = {
+const KINDS: Partial<Record<RunStatus, { type: "clarification_needed" | "ui_preference_needed"; copy: QuestionCopy }>> = {
   CLARIFICATION_NEEDED: {
     type: "clarification_needed",
     copy: {
@@ -28,6 +29,6 @@ const KINDS: Partial<Record<RunStatus, { type: AgentEventType; copy: QuestionCop
 
 export function pendingQuestions(feed: RunFeed): PendingQuestions | null {
   const kind = KINDS[feed.status];
-  const asked = kind && feed.events.findLast(({ event }) => event.type === kind.type);
-  return asked && "questions" in asked.event ? { eventId: asked.id, questions: asked.event.questions, copy: kind.copy } : null;
+  const asked = kind && latestEvent(feed, kind.type);
+  return asked ? { eventId: asked.id, questions: asked.event.questions, copy: kind.copy } : null;
 }

@@ -29,6 +29,10 @@ function liveRun(run: Run, feed: RunFeed): TranscriptEntry[] {
     if (event.type === "clarification_needed" || event.type === "ui_preference_needed") {
       entries.push({ key: `${run.id}:${id}`, role: "assistant", text: event.questions.map(({ question }) => `- ${question}`).join("\n") });
     }
+    if (event.type === "todo_planned") {
+      const parts = event.todos.map(({ title }) => `- ${title}`).join("\n");
+      entries.push({ key: `${run.id}:${id}`, role: "assistant", text: `Here is the plan. Open the Plan tab to follow each part.\n\n${parts}` });
+    }
     if (event.type === "select_design") designs = event.variants;
     if (event.type === "run_resumed" && event.answers) entries.push({ key: `${run.id}:${id}`, role: "user", text: answersText(event.answers) });
     if (event.type === "run_resumed" && event.designId) {

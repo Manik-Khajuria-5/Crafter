@@ -31,7 +31,7 @@ export function ProjectCard({ project }: { project: Project }) {
       {project.description ? <p className="line-clamp-2 text-sm text-muted-foreground">{project.description}</p> : null}
       <div className="mt-auto flex items-center justify-between text-xs text-muted-foreground">
         <span>Edited {timeAgo(project.updatedAt)}</span>
-        <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100" onClick={confirmDelete} disabled={remove.isPending}>
+        <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={confirmDelete} disabled={remove.isPending}>
           Delete
         </Button>
       </div>

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import type { DesignChoice } from "./mockup";
-import { lockedDown } from "./mockup";
+import { lockedDown, type DesignChoice } from "./mockup";
 import { useDesign } from "./queries";
 
 type DesignPickerProps = {

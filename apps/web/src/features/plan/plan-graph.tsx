@@ -11,12 +11,14 @@ type PlanNode = Node<{ item: PlanItem; onSelect: Select }, "todo">;
 function GraphNode({ data }: NodeProps<PlanNode>) {
   return (
     <>
-      <Handle type="target" position={Position.Left} className="opacity-0" />
+      <Handle type="target" position={Position.Left} className={ANCHOR} />
       <TodoNode item={data.item} onOpen={() => data.onSelect(data.item.key)} />
-      <Handle type="source" position={Position.Right} className="opacity-0" />
+      <Handle type="source" position={Position.Right} className={ANCHOR} />
     </>
   );
 }
+
+const ANCHOR = "size-0! min-h-0! min-w-0! border-0! opacity-0";
 
 const NODE_TYPES = { todo: GraphNode };
 
