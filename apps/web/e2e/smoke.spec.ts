@@ -52,3 +52,29 @@ test("a vague prompt asks questions before it builds", async ({ page }) => {
   await expect(dialog).toBeHidden();
   expect(backend.answers).toEqual([{ questionId: "q1", answer: "Teams" }]);
 });
+
+test("a big prompt lets the user pick a design and watch the team", async ({ page }) => {
+  const backend = await fakeBackend(page);
+  backend.complex = true;
+  await page.goto("/");
+  await page.getByRole("button", { name: /Small CRM/ }).click();
+  await expect(page.getByLabel("Prompt")).toHaveValue(/small CRM/);
+  await page.getByRole("button", { name: "Build it" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Design mockups" });
+  await expect(page.frameLocator('iframe[title="Mockup: Quiet ledger"]').getByRole("heading", { name: "Ledger CRM" })).toBeVisible();
+  await dialog.getByRole("radio", { name: "Bright board" }).click();
+  await expect(page.frameLocator('iframe[title="Mockup: Bright board"]').getByRole("heading", { name: "Board CRM" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Use this design" }).click();
+
+  await expect(page.getByText('Use the design "Bright board"')).toBeVisible({ timeout: 20_000 });
+  expect(backend.designId).toBe("d2");
+  await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("list", { name: "Build progress" })).toContainText("Build 2/4");
+  await expect(page.getByRole("list", { name: "Agents at work" })).toContainText("Coder: Deal chart");
+  await page.getByRole("button", { name: /Contact store/ }).click();
+  const log = page.getByRole("complementary", { name: "Log of Contact store" });
+  await expect(log.getByText("Contact store is ready.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(log).toBeHidden();
+});
