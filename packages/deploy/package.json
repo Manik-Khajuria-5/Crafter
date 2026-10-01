@@ -1,0 +1,22 @@
+{
+  "name": "@crafter/deploy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@crafter/shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@crafter/agents": "workspace:*",
+    "@crafter/config": "workspace:*"
+  }
+}
