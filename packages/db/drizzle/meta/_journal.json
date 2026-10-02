@@ -57,6 +57,13 @@
       "when": 1797053041808,
       "tag": "0007_design_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797061101414,
+      "tag": "0008_publications",
+      "breakpoints": true
     }
   ]
 }
