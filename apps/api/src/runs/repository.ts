@@ -1,6 +1,6 @@
 import { designVariants, messages, projects, runs, type Database, type Run } from "@crafter/db";
 import { PAUSED_STATUSES } from "@crafter/shared";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
 
 export function createRunRepository(db: Database) {
   return {
@@ -32,6 +32,11 @@ export function createRunRepository(db: Database) {
 
     list(projectId: string): Promise<Run[]> {
       return db.select().from(runs).where(eq(runs.projectId, projectId)).orderBy(desc(runs.createdAt));
+    },
+
+    async hasBuilt(projectId: string): Promise<boolean> {
+      const built = and(eq(runs.projectId, projectId), gt(runs.rounds, 0));
+      return (await db.select({ id: runs.id }).from(runs).where(built).limit(1)).length > 0;
     },
 
     async hasPaused(projectId: string): Promise<boolean> {

@@ -1,7 +1,7 @@
 import { cors } from "@elysiajs/cors";
-import type { SnapshotRepository } from "@crafter/db";
+import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
 import type { ProjectLock, RunControl } from "@crafter/queue";
-import { createLogger, type Logger, type RunQueue } from "@crafter/shared";
+import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
 import type { Announce } from "./events/announce";
@@ -11,6 +11,7 @@ import { historyRoutes } from "./history/routes";
 import { errorHandler } from "./http/errors";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
+import { publishRoutes } from "./publish/routes";
 import type { RunRepository } from "./runs/repository";
 import { runRoutes } from "./runs/routes";
 import type { SettingsRepository } from "./settings/repository";
@@ -32,6 +33,8 @@ export type AppOptions = {
   events: EventRepository;
   settings: SettingsRepository;
   snapshots: SnapshotRepository;
+  publications: PublicationRepository;
+  publishQueue: PublishQueue;
   workspaces?: WorkspaceGateway;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
@@ -48,9 +51,10 @@ export function createApp(options: AppOptions) {
     .get("/health", () => ({ ok: true, version: options.version ?? "dev" }));
   if (authHandler) app.all("/api/auth/*", ({ request }) => authHandler(request));
   return app
-    .use(projectRoutes({ projects: options.projects, resolveSession: options.resolveSession }))
+    .use(projectRoutes(options))
     .use(runRoutes({ ...options, logger }))
     .use(historyRoutes({ ...options, logger }))
+    .use(publishRoutes({ ...options, logger }))
     .use(workspaceRoutes({ ...options, workspaces }))
     .use(previewRoutes({ ...options, workspaces }))
     .use(settingsRoutes(options))

@@ -1,7 +1,7 @@
-import { createSnapshotRepository, users, type Database, type DbHandle } from "@crafter/db";
+import { createPublicationRepository, createSnapshotRepository, users, type Database, type DbHandle } from "@crafter/db";
 import { MemoryProjectLock, MemoryRunControl } from "@crafter/queue";
 import { createTestDb } from "@crafter/db/testing";
-import { createLogger, type LiveMessage } from "@crafter/shared";
+import { createLogger, type LiveMessage, type PublishJob } from "@crafter/shared";
 import { createApp, type AppOptions } from "../app";
 import { fakeSessions, type SessionUser } from "../auth/guard";
 import { createAnnouncer } from "../events/announce";
@@ -23,6 +23,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
   const handle: DbHandle = await createTestDb();
   await handle.db.insert(users).values([alice, bob]);
   const queue = new MemoryRunQueue();
+  const publishJobs: PublishJob[] = [];
   const bus = new MemoryEventBus();
   const lock = new MemoryProjectLock();
   const control = new MemoryRunControl();
@@ -40,6 +41,8 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     events: createEventRepository(handle.db),
     settings: createSettingsRepository(handle.db),
     snapshots: createSnapshotRepository(handle.db),
+    publications: createPublicationRepository(handle.db),
+    publishQueue: { enqueue: async (job) => void publishJobs.push(job) },
     ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
   });
 
@@ -53,7 +56,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     return { status: response.status, body: text ? JSON.parse(text) : undefined };
   }
 
-  return { app, db: handle.db, queue, lock, control, bus, call, close: () => handle.close() };
+  return { app, db: handle.db, queue, publishJobs, lock, control, bus, call, close: () => handle.close() };
 }
 
 export async function readMessages(response: Response, count: number): Promise<{ id?: number; message: LiveMessage }[]> {

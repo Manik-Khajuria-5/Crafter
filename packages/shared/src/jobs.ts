@@ -38,3 +38,13 @@ export type SnapshotJob = z.infer<typeof snapshotJobSchema>;
 export interface SnapshotQueue {
   enqueue(job: SnapshotJob): Promise<void>;
 }
+
+export const PUBLISH_QUEUE = "publish";
+
+export const publishJobSchema = z.object({ projectId: z.uuid(), operationId: z.uuid() });
+
+export type PublishJob = z.infer<typeof publishJobSchema>;
+
+export interface PublishQueue {
+  enqueue(job: PublishJob): Promise<void>;
+}

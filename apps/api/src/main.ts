@@ -1,5 +1,5 @@
-import { createDb, createSnapshotRepository } from "@crafter/db";
-import { RedisProjectLock, RedisRunControl, createRedis, createRunQueue } from "@crafter/queue";
+import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
+import { RedisProjectLock, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
@@ -17,6 +17,7 @@ const logger = createLogger("api");
 const database = createDb(env.DATABASE_URL);
 const redis = createRedis(env.REDIS_URL);
 const runQueue = createRunQueue(redis);
+const publishQueue = createPublishQueue(redis);
 const subscriber = createRedis(env.REDIS_URL);
 const bus = new RedisEventBus(subscriber, redis);
 const google =
@@ -43,6 +44,8 @@ const app = createApp({
   events: createEventRepository(database.db),
   settings: createSettingsRepository(database.db),
   snapshots: createSnapshotRepository(database.db),
+  publications: createPublicationRepository(database.db),
+  publishQueue: publishQueue.producer,
   ...(env.E2B_API_KEY ? { workspaces: new E2BWorkspaces(env.E2B_API_KEY) } : {}),
 }).listen(env.PORT);
 logger.info({ port: env.PORT }, "api listening");
@@ -50,6 +53,7 @@ logger.info({ port: env.PORT }, "api listening");
 const shutdown = async () => {
   await app.stop();
   await runQueue.close();
+  await publishQueue.close();
   redis.disconnect();
   subscriber.disconnect();
   await database.close();

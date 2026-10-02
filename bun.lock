@@ -113,6 +113,7 @@
       "dependencies": {
         "@crafter/agents": "workspace:*",
         "@crafter/db": "workspace:*",
+        "@crafter/deploy": "workspace:*",
         "@crafter/queue": "workspace:*",
         "@crafter/shared": "workspace:*",
         "@crafter/storage": "workspace:*",

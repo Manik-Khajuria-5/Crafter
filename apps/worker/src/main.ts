@@ -1,5 +1,6 @@
 import { ProviderRegistry } from "@crafter/agents";
-import { createDb, createSnapshotRepository } from "@crafter/db";
+import { VercelHost } from "@crafter/deploy";
+import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
 import { commonEnv, createLogger, loadEnv } from "@crafter/shared";
 import { storageEnvShape, storageFromEnv } from "@crafter/storage";
@@ -8,6 +9,7 @@ import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
 import { startMaintenance } from "./maintenance";
 import { processRun } from "./process-run";
+import { createPublishWorker } from "./publish";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
 import { pruneSnapshots } from "./retention";
 import { createRestorer } from "./restore";
@@ -22,6 +24,9 @@ const env = loadEnv({
   REDIS_URL: z.string().min(1),
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
+  VERCEL_TOKEN: z.string().optional(),
+  VERCEL_TEAM_ID: z.string().optional(),
+  PUBLISH_DOMAIN: z.string().min(1).default("vercel.app"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(4),
   SANDBOX_IDLE_MINUTES: z.coerce.number().positive().default(45),
   SNAPSHOTS_KEPT: z.coerce.number().int().positive().default(5),
@@ -42,6 +47,10 @@ const restore = createRestorer({ snapshots, objects, logger });
 const snapshotQueue = createSnapshotQueue(connection);
 const snapshotWorker = createSnapshotWorker({ connection, sandboxes, snapshots, objects, logger: logger.child({ queue: "snapshot" }) });
 const lock = new RedisProjectLock(connection);
+const host = env.VERCEL_TOKEN
+  ? new VercelHost({ token: env.VERCEL_TOKEN, domain: env.PUBLISH_DOMAIN, ...(env.VERCEL_TEAM_ID ? { teamId: env.VERCEL_TEAM_ID } : {}) })
+  : undefined;
+const publishWorker = createPublishWorker({ connection, projects, sandboxes, restore, lock, host, publications: createPublicationRepository(database.db), logger: logger.child({ queue: "publish" }) });
 const idleMs = env.SANDBOX_IDLE_MINUTES * 60_000;
 const stopMaintenance = await startMaintenance({
   connection,
@@ -86,6 +95,7 @@ const stop = async (signal: string) => {
   logger.info({ signal }, "shutting down");
   await shutdown();
   await stopMaintenance();
+  await publishWorker.close();
   await snapshotWorker.close();
   await snapshotQueue.close();
   for (const client of [connection, publisher, subscriber]) client.disconnect();

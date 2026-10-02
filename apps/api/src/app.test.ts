@@ -1,4 +1,4 @@
-import type { SnapshotRepository } from "@crafter/db";
+import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
 import { describe, expect, test } from "bun:test";
 import { createLogger } from "@crafter/shared";
 import { Elysia, t } from "elysia";
@@ -12,7 +12,7 @@ import type { SettingsRepository } from "./settings/repository";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), announce: async () => ({ accepted: false, status: null }), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository, snapshots: {} as SnapshotRepository });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), announce: async () => ({ accepted: false, status: null }), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository, snapshots: {} as SnapshotRepository, publications: {} as PublicationRepository, publishQueue: { enqueue: async () => undefined } });
 
 describe("api app", () => {
   test("answers health checks", async () => {

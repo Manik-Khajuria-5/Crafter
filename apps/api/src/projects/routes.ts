@@ -1,15 +1,16 @@
+import type { PublicationRepository } from "@crafter/db";
 import { Elysia, t } from "elysia";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
-import { notFound } from "../http/errors";
+import { conflict, notFound } from "../http/errors";
 import type { ProjectRepository } from "./repository";
 
 const name = t.String({ minLength: 1, maxLength: 120 });
 const description = t.String({ maxLength: 2_000 });
 const params = t.Object({ id: t.String({ format: "uuid" }) });
 
-export type ProjectRouteDeps = { projects: ProjectRepository; resolveSession: SessionResolver };
+export type ProjectRouteDeps = { projects: ProjectRepository; publications: PublicationRepository; resolveSession: SessionResolver };
 
-export const projectRoutes = ({ projects, resolveSession }: ProjectRouteDeps) =>
+export const projectRoutes = ({ projects, publications, resolveSession }: ProjectRouteDeps) =>
   new Elysia({ prefix: "/projects" })
     .use(sessionGuard(resolveSession))
     .get("/", async ({ user }) => ({ projects: await projects.list(user.id) }))
@@ -42,6 +43,9 @@ export const projectRoutes = ({ projects, resolveSession }: ProjectRouteDeps) =>
     .delete(
       "/:id",
       async ({ user, params: { id }, set }) => {
+        if (!(await projects.get(user.id, id))) throw notFound("project");
+        const publication = await publications.get(id);
+        if (publication?.url || publication?.status === "PENDING") throw conflict("unpublish this project before you delete it");
         if (!(await projects.remove(user.id, id))) throw notFound("project");
         set.status = 204;
       },
