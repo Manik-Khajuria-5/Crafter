@@ -39,6 +39,17 @@ export type Version = {
   createdAt: string;
 };
 
+export type Publication = {
+  slug: string;
+  action: "publish" | "unpublish";
+  status: "PENDING" | "SUCCEEDED" | "FAILED";
+  error: string | null;
+  url: string | null;
+  publishedAt: string | null;
+};
+
+export type PublicationState = { publication: Publication | null; suggestedSlug: string };
+
 export type SubmittedAnswer = { questionId: string; answer: string };
 
 export type RunReply = { answers?: SubmittedAnswer[]; designId?: string };

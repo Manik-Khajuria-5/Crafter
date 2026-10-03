@@ -56,9 +56,10 @@ export async function fakeBackend(page: Page, signedIn = true): Promise<FakeBack
       state.projects.push(created);
       return json(route, { project: project(created) }, 201);
     }
-    const match = /^\/projects\/([^/]+)(\/runs)?$/.exec(pathname);
+    const match = /^\/projects\/([^/]+)(\/runs|\/publication)?$/.exec(pathname);
     const found = state.projects.find((item) => item.id === match?.[1]);
     if (match && !found) return json(route, { error: { code: "not_found", message: "project not found" } }, 404);
+    if (found && pathname.endsWith("/publication")) return json(route, { publication: null, suggestedSlug: "fake-app" });
     if (found && !match![2]) return json(route, { project: project(found) });
     if (found && method === "POST") {
       state.prompts.push(request.postDataJSON().prompt);

@@ -21,7 +21,7 @@ export function BuilderPage() {
 
   return (
     <BuilderLayout
-      header={<BuilderHeader name={project.data.name} builder={builder} />}
+      header={<BuilderHeader projectId={projectId} name={project.data.name} builder={builder} />}
       chat={<ChatPanel projectId={projectId} builder={builder} />}
       preview={<WorkspaceView projectId={projectId} builder={builder} />}
     />
