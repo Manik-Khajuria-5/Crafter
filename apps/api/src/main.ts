@@ -1,3 +1,4 @@
+import { accessPolicyFrom, createAccessService } from "@crafter/access";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
@@ -22,11 +23,13 @@ const subscriber = createRedis(env.REDIS_URL);
 const bus = new RedisEventBus(subscriber, redis);
 const google =
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : undefined;
+const access = createAccessService(database.db, accessPolicyFrom(env));
 const auth = createAuth({
   db: database.db,
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.API_URL,
   webOrigin: env.WEB_ORIGIN,
+  canJoin: access.canJoin,
   ...(google ? { google } : {}),
 });
 const app = createApp({
@@ -44,6 +47,7 @@ const app = createApp({
   events: createEventRepository(database.db),
   settings: createSettingsRepository(database.db),
   snapshots: createSnapshotRepository(database.db),
+  access,
   publications: createPublicationRepository(database.db),
   publishQueue: publishQueue.producer,
   ...(env.E2B_API_KEY ? { workspaces: new E2BWorkspaces(env.E2B_API_KEY) } : {}),

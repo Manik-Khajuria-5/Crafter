@@ -9,7 +9,7 @@ let app: Harness["app"];
 
 beforeAll(async () => {
   harness = await createHarness((db) => {
-    const auth = createAuth({ db, secret: "x".repeat(32), baseURL: "http://api.test", webOrigin: origin });
+    const auth = createAuth({ db, secret: "x".repeat(32), baseURL: "http://api.test", webOrigin: origin, canJoin: async (email) => email.endsWith("@example.com") });
     return { resolveSession: authSessionResolver(auth), authHandler: auth.handler };
   });
   app = harness.app;
@@ -30,6 +30,12 @@ describe("email auth", () => {
     const me = await app.handle(new Request("http://api.test/me", { headers: { cookie } }));
     expect(me.status).toBe(200);
     expect(await me.json()).toEqual({ user: { id: expect.any(String), email: "ada@example.com", name: "Ada" } });
+  });
+
+  test("turns away addresses that were not invited", async () => {
+    const refused = await post("/api/auth/sign-up/email", { email: "eve@elsewhere.com", password: "correct-horse", name: "Eve" });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: "INVITE_REQUIRED" });
   });
 
   test("rejects a wrong password and anonymous requests", async () => {

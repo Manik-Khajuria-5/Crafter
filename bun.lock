@@ -17,6 +17,7 @@
       "name": "@crafter/api",
       "version": "0.0.0",
       "dependencies": {
+        "@crafter/access": "workspace:*",
         "@crafter/db": "workspace:*",
         "@crafter/queue": "workspace:*",
         "@crafter/shared": "workspace:*",
@@ -123,6 +124,19 @@
       },
       "devDependencies": {
         "@crafter/api": "workspace:*",
+        "@crafter/config": "workspace:*",
+      },
+    },
+    "packages/access": {
+      "name": "@crafter/access",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/db": "workspace:*",
+        "@crafter/shared": "workspace:*",
+        "drizzle-orm": "^0.44.0",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
         "@crafter/config": "workspace:*",
       },
     },
@@ -277,6 +291,8 @@
     "@connectrpc/connect": ["@connectrpc/connect@2.3.2", "", { "peerDependencies": { "@bufbuild/protobuf": "^2.7.0" } }, "sha512-xW3AvCokl4BSnf8V5aiucC+W7Z/c1rtc3vIw5kZNVEWt74kt0yRFUtQOHOXvbBH/J7X99jZMyZxYOOvKzOFrHQ=="],
 
     "@connectrpc/connect-web": ["@connectrpc/connect-web@2.3.2", "", { "peerDependencies": { "@bufbuild/protobuf": "^2.7.0", "@connectrpc/connect": "2.3.2" } }, "sha512-ogSvq6s6ZLa31jACW4gLSBCm4xdHNbMpXIYE2qkOnydLKbs4Wed4d/hgpXNX4pOQL++RZ+rauGKF/UjlSSyimQ=="],
+
+    "@crafter/access": ["@crafter/access@workspace:packages/access"],
 
     "@crafter/agents": ["@crafter/agents@workspace:packages/agents"],
 

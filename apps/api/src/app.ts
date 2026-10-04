@@ -1,8 +1,10 @@
 import { cors } from "@elysiajs/cors";
+import type { AccessService } from "@crafter/access";
 import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
+import { accessRoutes } from "./access/routes";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
 import type { Announce } from "./events/announce";
 import type { EventBus } from "./events/bus";
@@ -33,6 +35,7 @@ export type AppOptions = {
   events: EventRepository;
   settings: SettingsRepository;
   snapshots: SnapshotRepository;
+  access: AccessService;
   publications: PublicationRepository;
   publishQueue: PublishQueue;
   workspaces?: WorkspaceGateway;
@@ -58,6 +61,7 @@ export function createApp(options: AppOptions) {
     .use(workspaceRoutes({ ...options, workspaces }))
     .use(previewRoutes({ ...options, workspaces }))
     .use(settingsRoutes(options))
+    .use(accessRoutes(options))
     .use(sessionGuard(options.resolveSession))
     .get("/me", ({ user }) => ({ user }));
 }

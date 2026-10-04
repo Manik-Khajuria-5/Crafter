@@ -1,5 +1,6 @@
 import { accounts, sessions, users, verifications, type Database } from "@crafter/db";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { SessionResolver } from "./guard";
 
@@ -11,7 +12,10 @@ export type AuthOptions = {
   baseURL: string;
   webOrigin: string;
   google?: GoogleCredentials;
+  canJoin?: (email: string) => Promise<boolean>;
 };
+
+export const INVITE_REQUIRED = "INVITE_REQUIRED";
 
 export function createAuth(options: AuthOptions) {
   return betterAuth({
@@ -26,6 +30,17 @@ export function createAuth(options: AuthOptions) {
     trustedOrigins: [options.webOrigin],
     emailAndPassword: { enabled: true, minPasswordLength: 8, autoSignIn: true },
     socialProviders: options.google ? { google: options.google } : {},
+    databaseHooks: {
+      user: {
+        create: {
+          async before(user) {
+            if (options.canJoin && !(await options.canJoin(user.email))) {
+              throw new APIError("FORBIDDEN", { code: INVITE_REQUIRED, message: "Crafter is invite only right now. Ask for an invite or a guest link." });
+            }
+          },
+        },
+      },
+    },
     advanced: { database: { generateId: () => crypto.randomUUID() } },
   });
 }

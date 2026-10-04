@@ -1,3 +1,4 @@
+import { createAccessService } from "@crafter/access";
 import { createPublicationRepository, createSnapshotRepository, users, type Database, type DbHandle } from "@crafter/db";
 import { MemoryProjectLock, MemoryRunControl } from "@crafter/queue";
 import { createTestDb } from "@crafter/db/testing";
@@ -41,6 +42,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     events: createEventRepository(handle.db),
     settings: createSettingsRepository(handle.db),
     snapshots: createSnapshotRepository(handle.db),
+    access: createAccessService(handle.db, { mode: "open", trialSteps: 20, memberSteps: 100 }),
     publications: createPublicationRepository(handle.db),
     publishQueue: { enqueue: async (job) => void publishJobs.push(job) },
     ...(typeof overrides === "function" ? overrides(handle.db) : overrides),
