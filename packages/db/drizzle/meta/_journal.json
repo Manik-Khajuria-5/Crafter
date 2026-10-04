@@ -71,6 +71,13 @@
       "when": 1797061526401,
       "tag": "0009_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797061661564,
+      "tag": "0010_guest_links",
+      "breakpoints": true
     }
   ]
 }

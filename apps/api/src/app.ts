@@ -1,5 +1,5 @@
 import { cors } from "@elysiajs/cors";
-import type { AccessService } from "@crafter/access";
+import type { AccessService, GuestLinks } from "@crafter/access";
 import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
@@ -36,6 +36,7 @@ export type AppOptions = {
   settings: SettingsRepository;
   snapshots: SnapshotRepository;
   access: AccessService;
+  guestLinks: GuestLinks;
   publications: PublicationRepository;
   publishQueue: PublishQueue;
   workspaces?: WorkspaceGateway;
