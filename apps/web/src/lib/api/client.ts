@@ -1,4 +1,4 @@
-import type { Design, ModelOption, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
+import type { Design, ModelOption, OwnKeyState, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -73,6 +73,9 @@ export function createApiClient(options: ApiClientOptions) {
     settings: {
       get: () => request<{ settings: Settings; models: ModelOption[] }>("GET", "/settings"),
       update: async (patch: SettingsPatch) => (await request<{ settings: Settings }>("PATCH", "/settings", patch)).settings,
+      key: () => request<OwnKeyState>("GET", "/settings/key"),
+      saveKey: (apiKey: string) => request<OwnKeyState>("POST", "/settings/key", { apiKey }),
+      removeKey: () => request<OwnKeyState>("DELETE", "/settings/key"),
     },
     preview: {
       status: async (projectId: string) => (await request<{ preview: PreviewStatus }>("GET", `${projectPath(projectId)}/preview`)).preview,

@@ -1,5 +1,6 @@
 import { ErrorState, LoadingState } from "@/components/states";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KeySection } from "@/features/settings/key-section";
 import { ModelPicker } from "@/features/settings/model-picker";
 import { ProfileForm } from "@/features/settings/profile-form";
 import { useSettings } from "@/features/settings/queries";
@@ -28,6 +29,15 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ModelPicker models={data.models} value={data.settings.preferredModel} />
+        </CardContent>
+      </Card>
+      <Card id="own-key-card">
+        <CardHeader>
+          <CardTitle>Your own API key</CardTitle>
+          <CardDescription>Builds use your Anthropic account and do not count against your Crafter allowance. The key is stored encrypted.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <KeySection />
         </CardContent>
       </Card>
     </section>

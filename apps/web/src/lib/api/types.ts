@@ -65,4 +65,5 @@ export type PreviewStatus = { running: boolean; url: string; log: string };
 
 export type Settings = { profile: { name: string; email: string; image: string | null }; preferredModel: CoderModel };
 export type ModelOption = { id: CoderModel; label: string; note: string };
+export type OwnKeyState = { key: { hint: string; savedAt: string } | null; available: boolean };
 export type SettingsPatch = { name?: string; preferredModel?: CoderModel | null };
