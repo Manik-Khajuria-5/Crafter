@@ -11,6 +11,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@crafter/access": "workspace:*",
     "@crafter/agents": "workspace:*",
     "@crafter/db": "workspace:*",
     "@crafter/deploy": "workspace:*",

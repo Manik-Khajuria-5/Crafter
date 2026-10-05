@@ -37,6 +37,16 @@ export const accessGrants = pgTable("access_grants", {
   updatedAt: updatedAt(),
 });
 
+export const userKeys = pgTable("user_keys", {
+  userId: text()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  sealedKey: text().notNull(),
+  hint: text().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export type GuestLink = typeof guestLinks.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
 export type AccessGrant = typeof accessGrants.$inferSelect;

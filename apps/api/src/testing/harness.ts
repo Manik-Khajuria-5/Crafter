@@ -1,4 +1,4 @@
-import { createAccessService, createGuestLinks } from "@crafter/access";
+import { createAccessService, createGuestLinks, createKeyVault } from "@crafter/access";
 import { createPublicationRepository, createSnapshotRepository, users, type Database, type DbHandle } from "@crafter/db";
 import { MemoryProjectLock, MemoryRunControl } from "@crafter/queue";
 import { createTestDb } from "@crafter/db/testing";
@@ -43,6 +43,7 @@ export async function createHarness(overrides: HarnessOverrides = {}) {
     settings: createSettingsRepository(handle.db),
     snapshots: createSnapshotRepository(handle.db),
     access: createAccessService(handle.db, { mode: "open", trialSteps: 20, memberSteps: 100 }),
+    vault: createKeyVault(handle.db, Buffer.alloc(32, 7).toString("base64")),
     guestLinks: createGuestLinks(handle.db),
     publications: createPublicationRepository(handle.db),
     publishQueue: { enqueue: async (job) => void publishJobs.push(job) },

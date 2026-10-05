@@ -1,4 +1,4 @@
-import { ProviderRegistry } from "@crafter/agents";
+import { createKeyVault } from "@crafter/access";
 import { VercelHost } from "@crafter/deploy";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createEventSink } from "./event-sink";
 import { holdProjectLock } from "./lock";
 import { startMaintenance } from "./maintenance";
+import { createOwnerModels } from "./models";
 import { processRun } from "./process-run";
 import { createPublishWorker } from "./publish";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
@@ -24,6 +25,7 @@ const env = loadEnv({
   REDIS_URL: z.string().min(1),
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
+  KEY_ENCRYPTION_KEY: z.string().optional(),
   VERCEL_TOKEN: z.string().optional(),
   VERCEL_TEAM_ID: z.string().optional(),
   PUBLISH_DOMAIN: z.string().min(1).default("vercel.app"),
@@ -38,7 +40,7 @@ const database = createDb(env.DATABASE_URL);
 const connection = createRedis(env.REDIS_URL);
 const publisher = createRedis(env.REDIS_URL);
 const subscriber = createRedis(env.REDIS_URL);
-const registry = ProviderRegistry.fromEnv();
+const modelsFor = createOwnerModels({ db: database.db, vault: createKeyVault(database.db, env.KEY_ENCRYPTION_KEY) });
 const projects = createProjectStore(database.db);
 const sandboxes = e2bSandboxes(env.E2B_API_KEY, env.E2B_TEMPLATE);
 const snapshots = createSnapshotRepository(database.db);
@@ -77,6 +79,7 @@ const { shutdown } = createRunWorker({
     try {
       const onEvent = sinkFor(job.runId);
       const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger: runLogger });
+      const { registry } = await modelsFor(job.projectId);
       await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();

@@ -13,6 +13,7 @@ export const apiEnvShape = {
   BETTER_AUTH_SECRET: z.string().min(32),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  KEY_ENCRYPTION_KEY: z.string().optional(),
   E2B_API_KEY: z.string().optional(),
 };
 

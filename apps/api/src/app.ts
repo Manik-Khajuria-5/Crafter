@@ -1,5 +1,5 @@
 import { cors } from "@elysiajs/cors";
-import type { AccessService, GuestLinks } from "@crafter/access";
+import type { AccessService, GuestLinks, KeyVault } from "@crafter/access";
 import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
@@ -17,6 +17,7 @@ import { publishRoutes } from "./publish/routes";
 import type { RunRepository } from "./runs/repository";
 import { runRoutes } from "./runs/routes";
 import type { SettingsRepository } from "./settings/repository";
+import { checkAnthropicKey, keyRoutes, type KeyCheck } from "./settings/key-routes";
 import { settingsRoutes } from "./settings/routes";
 import { noWorkspaces, type WorkspaceGateway } from "./workspace/gateway";
 import { previewRoutes } from "./workspace/preview-routes";
@@ -37,6 +38,8 @@ export type AppOptions = {
   snapshots: SnapshotRepository;
   access: AccessService;
   guestLinks: GuestLinks;
+  vault: KeyVault;
+  checkKey?: KeyCheck;
   publications: PublicationRepository;
   publishQueue: PublishQueue;
   workspaces?: WorkspaceGateway;
@@ -62,6 +65,7 @@ export function createApp(options: AppOptions) {
     .use(workspaceRoutes({ ...options, workspaces }))
     .use(previewRoutes({ ...options, workspaces }))
     .use(settingsRoutes(options))
+    .use(keyRoutes({ ...options, checkKey: options.checkKey ?? checkAnthropicKey }))
     .use(accessRoutes(options))
     .use(sessionGuard(options.resolveSession))
     .get("/me", ({ user }) => ({ user }));
