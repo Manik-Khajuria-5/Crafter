@@ -13,7 +13,7 @@ afterEach(() => harness.close());
 test("shows the signed-in user what access they have left", async () => {
   expect((await harness.call(null, "GET", "/access")).status).toBe(401);
   const { body } = await harness.call("alice", "GET", "/access");
-  expect(body.access).toEqual({ tier: "trial", stepLimit: 20, stepsLeft: 20, expiresAt: null, ended: null });
+  expect(body.access).toEqual({ tier: "trial", stepLimit: 20, stepsLeft: 20, expiresAt: null, ended: null, ownKey: false });
 });
 
 test("redeems guest links without a session", async () => {

@@ -1,5 +1,5 @@
 import { accessGrants, invites, users, type AccessGrant, type Database, type Invite } from "@crafter/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { cleanEmail, stateOf, type AccessPolicy, type AccessState } from "./policy";
 
 export type Member = { id: string; email: string };
@@ -31,6 +31,17 @@ export function createAccessService(db: Database, policy: AccessPolicy) {
       const terms = invite ? grantFrom(invite) : { tier: "trial" as const, stepLimit: policy.trialSteps, expiresAt: null };
       await db.insert(accessGrants).values({ userId: id, ...terms }).onConflictDoNothing();
       return stateOf((await grantFor(id))!);
+    },
+
+    async spendStep(userId: string, { free = false } = {}): Promise<boolean> {
+      const current = and(eq(accessGrants.userId, userId), or(isNull(accessGrants.expiresAt), gt(accessGrants.expiresAt, sql`now()`)));
+      if (free) return (await db.select({ id: accessGrants.userId }).from(accessGrants).where(current)).length > 0;
+      const paid = await db
+        .update(accessGrants)
+        .set({ stepsUsed: sql`${accessGrants.stepsUsed} + 1` })
+        .where(and(current, lt(accessGrants.stepsUsed, accessGrants.stepLimit)))
+        .returning({ id: accessGrants.userId });
+      return paid.length > 0;
     },
 
     async invite(address: string, terms: InviteTerms = {}): Promise<Invite> {

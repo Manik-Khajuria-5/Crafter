@@ -1,4 +1,4 @@
-import { createKeyVault } from "@crafter/access";
+import { accessEnvShape, accessPolicyFrom, createAccessService, createKeyVault } from "@crafter/access";
 import { VercelHost } from "@crafter/deploy";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
 import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
@@ -21,6 +21,7 @@ import { createRunWorker } from "./worker";
 const env = loadEnv({
   ...commonEnv,
   ...storageEnvShape,
+  ...accessEnvShape,
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
   E2B_API_KEY: z.string().min(1),
@@ -40,7 +41,7 @@ const database = createDb(env.DATABASE_URL);
 const connection = createRedis(env.REDIS_URL);
 const publisher = createRedis(env.REDIS_URL);
 const subscriber = createRedis(env.REDIS_URL);
-const modelsFor = createOwnerModels({ db: database.db, vault: createKeyVault(database.db, env.KEY_ENCRYPTION_KEY) });
+const modelsFor = createOwnerModels({ db: database.db, vault: createKeyVault(database.db, env.KEY_ENCRYPTION_KEY), access: createAccessService(database.db, accessPolicyFrom(env)) });
 const projects = createProjectStore(database.db);
 const sandboxes = e2bSandboxes(env.E2B_API_KEY, env.E2B_TEMPLATE);
 const snapshots = createSnapshotRepository(database.db);
@@ -79,7 +80,7 @@ const { shutdown } = createRunWorker({
     try {
       const onEvent = sinkFor(job.runId);
       const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger: runLogger });
-      const { registry } = await modelsFor(job.projectId);
+      const registry = await modelsFor(job.projectId);
       await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();

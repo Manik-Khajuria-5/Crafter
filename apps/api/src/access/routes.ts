@@ -1,9 +1,10 @@
-import type { AccessService, GuestLinks, RedeemResult } from "@crafter/access";
+import type { GuestLinks, RedeemResult } from "@crafter/access";
 import { Elysia, t } from "elysia";
 import { HttpError } from "../http/errors";
+import { createAccessGate, type AccessGateDeps } from "./gate";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
 
-export type AccessRouteDeps = { access: AccessService; guestLinks: GuestLinks; resolveSession: SessionResolver };
+export type AccessRouteDeps = AccessGateDeps & { guestLinks: GuestLinks; resolveSession: SessionResolver };
 
 type Refusal = Extract<RedeemResult, { ok: false }>["reason"];
 
@@ -14,8 +15,9 @@ const REFUSALS: Record<Refusal, HttpError> = {
 
 const redeemBody = t.Object({ token: t.String({ minLength: 20, maxLength: 100 }), email: t.String({ format: "email", maxLength: 200 }) });
 
-export const accessRoutes = ({ access, guestLinks, resolveSession }: AccessRouteDeps) =>
-  new Elysia({ prefix: "/access" })
+export const accessRoutes = ({ guestLinks, resolveSession, ...deps }: AccessRouteDeps) => {
+  const gate = createAccessGate(deps);
+  return new Elysia({ prefix: "/access" })
     .post(
       "/guest",
       async ({ body, set }) => {
@@ -27,4 +29,5 @@ export const accessRoutes = ({ access, guestLinks, resolveSession }: AccessRoute
       { body: redeemBody },
     )
     .use(sessionGuard(resolveSession))
-    .get("/", async ({ user }) => ({ access: await access.stateFor(user) }));
+    .get("/", async ({ user }) => ({ access: await gate.view(user) }));
+};

@@ -1,6 +1,7 @@
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { isPaused, isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
+import { createAccessGate, type AccessGateDeps } from "../access/gate";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
 import { conflict, notFound } from "../http/errors";
 import type { Announce } from "../events/announce";
@@ -12,7 +13,7 @@ import { createRunContinuer } from "./continue";
 import { createRunLauncher } from "./launch";
 import type { RunRepository } from "./repository";
 
-export type RunRouteDeps = {
+export type RunRouteDeps = AccessGateDeps & {
   projects: ProjectRepository;
   runs: RunRepository;
   queue: RunQueue;
@@ -27,7 +28,8 @@ export type RunRouteDeps = {
 
 const id = t.String({ format: "uuid" });
 
-export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus, events, resolveSession, logger }: RunRouteDeps) => {
+export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus, events, resolveSession, logger, access, vault }: RunRouteDeps) => {
+  const gate = createAccessGate({ access, vault });
   const launch = createRunLauncher({ runs, queue, lock, announce, logger });
   const resume = createRunContinuer({ events, announce, queue, lock, logger });
   return new Elysia()
@@ -37,6 +39,7 @@ export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus,
       async ({ user, params, body, set }) => {
         const project = await projects.get(user.id, params.id);
         if (!project) throw notFound("project");
+        await gate.require(user);
         const kind = (await runs.list(project.id)).length > 0 ? "followup" : "start";
         const run = await launch({ projectId: project.id, prompt: body.prompt, kind });
         set.status = 201;
@@ -87,6 +90,7 @@ export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus,
       async ({ user, params, body, set }) => {
         const run = await runs.getOwned(user.id, params.id);
         if (!run) throw notFound("run");
+        await gate.require(user);
         await resume(run, body);
         set.status = 202;
         return { resumed: true };

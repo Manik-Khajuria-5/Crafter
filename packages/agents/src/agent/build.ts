@@ -1,3 +1,4 @@
+import { OUT_OF_STEPS } from "../llm/budget";
 import type { ProviderRegistry } from "../llm/registry";
 import type { ChatMessage } from "../llm/types";
 import { BuildErrorWatcher } from "../preview/build-errors";
@@ -37,6 +38,7 @@ function finalEvent(result: RepairResult, previewUrl: string, signal: AbortSigna
   if (result.status === "completed" && result.errors.length === 0) {
     return { type: "run_completed" as const, summary: result.text, previewUrl };
   }
+  if (result.status === "budget_exhausted") return { type: "run_failed" as const, error: OUT_OF_STEPS };
   const error = result.errors.length > 0 ? `${result.errors.length} build errors remain` : `agent stopped: ${result.status}`;
   return { type: "run_failed" as const, error };
 }

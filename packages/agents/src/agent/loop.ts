@@ -14,6 +14,7 @@ import {
   type ToolResultBlock,
   type Usage,
 } from "../llm/types";
+import { StepsExhaustedError } from "../llm/budget";
 import { usageEvent, type ModelPrice } from "../llm/pricing";
 import type { ToolRegistry } from "../tools/registry";
 import type { ToolContext } from "../tools/tool";
@@ -141,6 +142,7 @@ export async function runAgentLoop(input: string | ChatMessage[], options: Agent
       response = await respond(options, messages, emit);
     } catch (error) {
       if (isAbortError(error, options.signal)) return finish("aborted", step - 1);
+      if (error instanceof StepsExhaustedError) return finish("budget_exhausted", step - 1);
       throw error;
     }
     usage = addUsage(usage, response.usage);
