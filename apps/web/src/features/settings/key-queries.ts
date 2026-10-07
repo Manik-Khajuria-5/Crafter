@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { accessKey } from "@/features/access";
 import { api } from "@/lib/api/client";
 import type { OwnKeyState } from "@/lib/api/types";
 
@@ -11,6 +12,7 @@ function useStoreKey(message: string) {
   const client = useQueryClient();
   return (state: OwnKeyState) => {
     client.setQueryData(ownKey, state);
+    void client.invalidateQueries({ queryKey: accessKey });
     toast.success(message);
   };
 }

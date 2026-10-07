@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { authClient } from "@/lib/auth";
 import { AuthCard, Field } from "./auth-card";
 
 export function SignUpPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +37,7 @@ export function SignUpPage() {
       }
     >
       <Field label="Name" name="name" type="text" autoComplete="name" />
-      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={params.get("email") ?? ""} />
       <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} />
     </AuthCard>
   );

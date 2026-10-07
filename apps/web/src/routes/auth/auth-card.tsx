@@ -52,7 +52,7 @@ export function AuthCard({ title, description, submitLabel, pending, error, onSu
   );
 }
 
-type FieldProps = { label: string; name: string; type: string; autoComplete: string; minLength?: number };
+type FieldProps = { label: string; name: string; type: string; autoComplete: string; minLength?: number; defaultValue?: string };
 
 export function Field({ label, ...props }: FieldProps) {
   return (

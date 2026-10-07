@@ -1,3 +1,4 @@
+import { AccessGate, useAccess } from "@/features/access";
 import type { Builder } from "@/features/builder";
 import { Clarification } from "@/features/clarify";
 import { DesignSelection } from "@/features/designs";
@@ -13,6 +14,7 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
   const send = useSendPrompt(projectId);
   const stop = useStopRun();
   const stoppable = phase.running || phase.waiting;
+  const access = useAccess();
   const error = send.error?.message ?? null;
   const stopRun = () => {
     if (stoppable && latest && !stop.isPending) stop.mutate(latest.id);
@@ -27,15 +29,17 @@ export function ChatPanel({ projectId, builder }: { projectId: string; builder: 
       <StatusLine feed={feed} />
       <Clarification feed={feed} />
       <DesignSelection feed={feed} />
-      <Composer
-        busy={stoppable}
-        placeholder={phase.composerHint}
-        sending={send.isPending}
-        stopping={stop.isPending}
-        error={error}
-        onSend={(prompt) => send.mutateAsync(prompt)}
-        onStop={stopRun}
-      />
+      <AccessGate access={access.data} busy={stoppable}>
+        <Composer
+          busy={stoppable}
+          placeholder={phase.composerHint}
+          sending={send.isPending}
+          stopping={stop.isPending}
+          error={error}
+          onSend={(prompt) => send.mutateAsync(prompt)}
+          onStop={stopRun}
+        />
+      </AccessGate>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { accessKey } from "@/features/access";
 import { projectKeys } from "@/features/projects/queries";
 import { api } from "@/lib/api/client";
 import type { Run, RunReply } from "@/lib/api/types";
@@ -41,5 +42,6 @@ export function useRefreshAfterRun(projectId: string) {
   const client = useQueryClient();
   return useCallback(() => {
     void client.invalidateQueries({ queryKey: projectKeys.one(projectId) });
+    void client.invalidateQueries({ queryKey: accessKey });
   }, [client, projectId]);
 }

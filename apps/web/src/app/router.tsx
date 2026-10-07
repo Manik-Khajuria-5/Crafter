@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router";
+import { JoinPage } from "@/routes/auth/join";
 import { SignInPage } from "@/routes/auth/sign-in";
 import { SignUpPage } from "@/routes/auth/sign-up";
 import { BuilderPage } from "@/features/builder";
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
       {
         element: <GuestOnly />,
         children: [
+          { path: "join", element: <JoinPage /> },
           { path: "sign-in", element: <SignInPage /> },
           { path: "sign-up", element: <SignUpPage /> },
         ],

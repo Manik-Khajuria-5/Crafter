@@ -1,4 +1,4 @@
-import type { Design, ModelOption, OwnKeyState, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
+import type { Access, Design, ModelOption, OwnKeyState, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -62,6 +62,10 @@ export function createApiClient(options: ApiClientOptions) {
       versions: async (projectId: string) => (await request<{ versions: Version[] }>("GET", `${projectPath(projectId)}/versions`)).versions,
       rewind: async (projectId: string, versionId: string) =>
         (await request<{ run: Run }>("POST", `${projectPath(projectId)}/rewind`, { versionId })).run,
+    },
+    access: {
+      get: async () => (await request<{ access: Access }>("GET", "/access")).access,
+      joinAsGuest: (token: string, email: string) => request<{ accessUntil: string }>("POST", "/access/guest", { token, email }),
     },
     publication: {
       get: (projectId: string) => request<PublicationState>("GET", `${projectPath(projectId)}/publication`),
