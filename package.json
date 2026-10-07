@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "prepare": "lefthook install",
     "build-app": "bun --env-file=.env apps/cli/src/main.ts",
+    "access": "bun --env-file=.env apps/cli/src/access.ts",
     "check:loc": "bun scripts/check-loc.ts",
     "test:scripts": "bun test scripts",
     "infra:up": "docker compose up -d",

@@ -37,7 +37,9 @@
       "name": "@crafter/cli",
       "version": "0.0.0",
       "dependencies": {
+        "@crafter/access": "workspace:*",
         "@crafter/agents": "workspace:*",
+        "@crafter/db": "workspace:*",
         "@crafter/shared": "workspace:*",
         "zod": "^4.0.0",
       },
