@@ -1,7 +1,7 @@
 import { createBundle, type RoundRecord } from "@crafter/agents";
 import type { NewSnapshot, SnapshotRepository } from "@crafter/db";
 import type { Redis } from "@crafter/queue";
-import { SNAPSHOT_QUEUE, snapshotJobSchema, type Logger, type RunJob, type SnapshotJob, type SnapshotQueue } from "@crafter/shared";
+import { SNAPSHOT_QUEUE, snapshotJobSchema, withLogContext, type Logger, type RunJob, type SnapshotJob, type SnapshotQueue } from "@crafter/shared";
 import { bundleKey, type ObjectStore } from "@crafter/storage";
 import { Worker } from "bullmq";
 import type { SandboxProvider } from "./process-run";
@@ -52,7 +52,10 @@ export async function recordFailedAttempt(job: FailedAttempt, deps: Pick<Snapsho
 }
 
 export function createSnapshotWorker(options: SnapshotDeps & { connection: Redis; concurrency?: number }) {
-  const worker = new Worker(SNAPSHOT_QUEUE, async (job) => processSnapshot(snapshotJobSchema.parse(job.data), options), {
+  const worker = new Worker(SNAPSHOT_QUEUE, async (job) => {
+    const data = snapshotJobSchema.parse(job.data);
+    return withLogContext({ runId: data.runId }, () => processSnapshot(data, options));
+  }, {
     connection: options.connection,
     concurrency: options.concurrency ?? 2,
     lockDuration: 120_000,

@@ -11,6 +11,7 @@ import type { EventBus } from "./events/bus";
 import type { EventRepository } from "./events/repository";
 import { historyRoutes } from "./history/routes";
 import { errorHandler } from "./http/errors";
+import { requestLog } from "./http/request-log";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
 import { publishRoutes } from "./publish/routes";
@@ -53,6 +54,7 @@ export function createApp(options: AppOptions) {
   const authHandler = options.authHandler;
   const workspaces = options.workspaces ?? noWorkspaces;
   const app = new Elysia()
+    .use(requestLog(logger))
     .use(errorHandler(logger))
     .use(cors({ origin: options.webOrigin, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"] }))
     .get("/health", () => ({ ok: true, version: options.version ?? "dev" }));

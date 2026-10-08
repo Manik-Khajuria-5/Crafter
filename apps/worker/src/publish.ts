@@ -1,7 +1,7 @@
 import { SiteBuildError, buildSite, type SiteHost } from "@crafter/deploy";
 import type { Publication, PublicationRepository } from "@crafter/db";
 import type { ProjectLock, Redis } from "@crafter/queue";
-import { PUBLISH_QUEUE, publishJobSchema, type PublishJob } from "@crafter/shared";
+import { PUBLISH_QUEUE, publishJobSchema, withLogContext, type PublishJob } from "@crafter/shared";
 import { Worker } from "bullmq";
 import { holdProjectLock } from "./lock";
 import { openSandbox, type OpenSandboxDeps } from "./sandboxes";
@@ -53,7 +53,10 @@ export async function processPublish({ projectId, operationId }: PublishJob, dep
 }
 
 export function createPublishWorker(options: PublishDeps & { connection: Redis }) {
-  const worker = new Worker(PUBLISH_QUEUE, (job) => processPublish(publishJobSchema.parse(job.data), options), {
+  const worker = new Worker(PUBLISH_QUEUE, (job) => {
+    const data = publishJobSchema.parse(job.data);
+    return withLogContext(data, () => processPublish(data, options));
+  }, {
     connection: options.connection,
     concurrency: 2,
     lockDuration: 120_000,

@@ -1,5 +1,6 @@
 import type { Logger } from "@crafter/shared";
 import { Elysia } from "elysia";
+import { requestId } from "./request-log";
 
 export class HttpError extends Error {
   constructor(
@@ -40,7 +41,7 @@ export const errorHandler = (logger: Logger) =>
         set.status = 400;
         return body("invalid_body", "request body could not be parsed");
       }
-      logger.error({ err: error, method: request.method, url: request.url }, "unhandled request error");
+      logger.error({ err: error, requestId: requestId(request), method: request.method, url: request.url }, "unhandled request error");
       set.status = 500;
       return body("internal", "something went wrong");
     });

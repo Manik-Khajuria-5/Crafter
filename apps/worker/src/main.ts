@@ -3,7 +3,7 @@ import { VercelHost } from "@crafter/deploy";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
 import { Langfuse } from "@crafter/observability";
 import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
-import { commonEnv, createLogger, loadEnv } from "@crafter/shared";
+import { commonEnv, createLogger, loadEnv, withLogContext } from "@crafter/shared";
 import { storageEnvShape, storageFromEnv } from "@crafter/storage";
 import { z } from "zod";
 import { createEventSink } from "./event-sink";
@@ -80,24 +80,23 @@ const { shutdown } = createRunWorker({
   concurrency: env.WORKER_CONCURRENCY,
   graceMs: env.WORKER_SHUTDOWN_GRACE_MS,
   logger,
-  async handle(job, signal) {
-    const runLogger = logger.child({ runId: job.runId });
-    const held = holdProjectLock(lock, job.projectId, job.runId, runLogger);
+  handle: (job, signal) => withLogContext({ runId: job.runId, projectId: job.projectId }, async () => {
+    const held = holdProjectLock(lock, job.projectId, job.runId, logger);
     const abort = new AbortController();
     signal.addEventListener("abort", () => abort.abort(signal.reason), { once: true });
     const unwatch = await control.onStop(job.runId, () => abort.abort());
     const trace = langfuse?.trace(job);
     try {
       const onEvent = sinkFor(job.runId);
-      const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger: runLogger });
+      const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger });
       const registry = await modelsFor(job.projectId, trace?.observe);
-      await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
+      await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger, signal: abort.signal });
     } finally {
       await unwatch();
       await held.release();
       await trace?.finish();
     }
-  },
+  }),
   async onJobLost(job, error) {
     await sinkFor(job.runId)({ type: "run_failed", error: `worker lost the run: ${error.message}` });
     await lock.release(job.projectId, job.runId);

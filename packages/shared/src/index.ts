@@ -1,5 +1,6 @@
 export { EnvError, commonEnv, loadEnv } from "./env";
 export { createLogger, type Logger } from "./logger";
+export { logContext, withLogContext, type LogContext } from "./log-context";
 export * from "./events";
 export * from "./run-status";
 export * from "./jobs";
