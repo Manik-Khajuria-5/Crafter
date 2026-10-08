@@ -3,6 +3,7 @@ export { ClaudeProvider, StreamInterruptedError, type ClaudeProviderOptions } fr
 export { OpenAICompatibleProvider, ProviderHttpError, type OpenAICompatibleOptions } from "./llm/providers/openai-compatible";
 export * from "./llm/registry";
 export * from "./llm/budget";
+export { withObserver } from "./llm/observe";
 export { StructuredOutputError, generateStructured, parseJsonText, type StructuredOptions } from "./llm/structured";
 export * from "./sandbox/types";
 export { PathEscapeError, resolveInRoot } from "./sandbox/paths";

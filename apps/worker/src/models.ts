@@ -1,13 +1,13 @@
 import type { AccessService, KeyVault } from "@crafter/access";
-import { ProviderRegistry, withBudget, type RoleRegistry } from "@crafter/agents";
+import { ProviderRegistry, withBudget, withObserver, type RoleRegistry } from "@crafter/agents";
 import { projects, userSettings, type Database } from "@crafter/db";
-import { isCoderModel } from "@crafter/shared";
+import { isCoderModel, type CallObserver } from "@crafter/shared";
 import { eq } from "drizzle-orm";
 
 export type ModelsDeps = { db: Database; vault: Pick<KeyVault, "reveal">; access: Pick<AccessService, "spendStep">; env?: Record<string, string | undefined> };
 
 export function createOwnerModels({ db, vault, access, env = process.env }: ModelsDeps) {
-  return async (projectId: string): Promise<RoleRegistry> => {
+  return async (projectId: string, observe: CallObserver = () => undefined): Promise<RoleRegistry> => {
     const [owner] = await db
       .select({ ownerId: projects.ownerId, preferred: userSettings.preferredModel })
       .from(projects)
@@ -18,6 +18,6 @@ export function createOwnerModels({ db, vault, access, env = process.env }: Mode
     const apiKey = await vault.reveal(ownerId);
     const choice = preferred && isCoderModel(preferred) ? { MODEL_CODER: `anthropic:${preferred}` } : {};
     const registry = ProviderRegistry.fromEnv({ ...choice, ...env, ...(apiKey ? { ANTHROPIC_API_KEY: apiKey } : {}) });
-    return withBudget(registry, (provider) => access.spendStep(ownerId, { free: apiKey !== null && provider === "anthropic" }));
+    return withBudget(withObserver(registry, observe), (provider) => access.spendStep(ownerId, { free: apiKey !== null && provider === "anthropic" }));
   };
 }

@@ -118,6 +118,7 @@
         "@crafter/agents": "workspace:*",
         "@crafter/db": "workspace:*",
         "@crafter/deploy": "workspace:*",
+        "@crafter/observability": "workspace:*",
         "@crafter/queue": "workspace:*",
         "@crafter/shared": "workspace:*",
         "@crafter/storage": "workspace:*",
@@ -187,6 +188,17 @@
       },
       "devDependencies": {
         "@crafter/agents": "workspace:*",
+        "@crafter/config": "workspace:*",
+      },
+    },
+    "packages/observability": {
+      "name": "@crafter/observability",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/shared": "workspace:*",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
         "@crafter/config": "workspace:*",
       },
     },
@@ -308,6 +320,8 @@
     "@crafter/db": ["@crafter/db@workspace:packages/db"],
 
     "@crafter/deploy": ["@crafter/deploy@workspace:packages/deploy"],
+
+    "@crafter/observability": ["@crafter/observability@workspace:packages/observability"],
 
     "@crafter/queue": ["@crafter/queue@workspace:packages/queue"],
 

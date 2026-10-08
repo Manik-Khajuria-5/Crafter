@@ -1,6 +1,7 @@
 import type { AgentRole } from "@crafter/shared";
 import { buildProjectContext, buildSystemPrompt } from "../agent/prompt";
 import { runAgentLoop, type AgentLoopStatus, type BudgetCheck, type EventSink } from "../agent/loop";
+import { inAgentScope } from "../agent/scope";
 import type { ProviderRegistry } from "../llm/registry";
 import type { Usage } from "../llm/types";
 import type { Sandbox } from "../sandbox/types";
@@ -51,7 +52,7 @@ export class SubAgent {
     const model = deps.registry.forRole(role);
     await deps.onEvent({ type: "agent_started", role, title });
     const context = await buildProjectContext(deps.sandbox, deps.previewUrl ? { previewUrl: deps.previewUrl } : {});
-    const result = await runAgentLoop(taskPrompt(task), {
+    const loop = () => runAgentLoop(taskPrompt(task), {
       llm: model.llm,
       model: model.model,
       maxTokens: model.maxTokens,
@@ -64,6 +65,7 @@ export class SubAgent {
       ...(deps.budget ? { budget: deps.budget } : {}),
       ...(deps.signal ? { signal: deps.signal } : {}),
     });
+    const result = await inAgentScope(title, loop);
     const { status, text, steps, usage } = result;
     const report = { ok: status === "completed", status, summary: text.trim(), steps, usage };
     await deps.onEvent({ type: "agent_finished", role, title, ok: report.ok, summary: report.summary });

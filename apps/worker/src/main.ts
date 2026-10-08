@@ -1,6 +1,7 @@
 import { accessEnvShape, accessPolicyFrom, createAccessService, createKeyVault } from "@crafter/access";
 import { VercelHost } from "@crafter/deploy";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
+import { Langfuse } from "@crafter/observability";
 import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
 import { commonEnv, createLogger, loadEnv } from "@crafter/shared";
 import { storageEnvShape, storageFromEnv } from "@crafter/storage";
@@ -27,6 +28,10 @@ const env = loadEnv({
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
   KEY_ENCRYPTION_KEY: z.string().optional(),
+  LANGFUSE_PUBLIC_KEY: z.string().optional(),
+  LANGFUSE_SECRET_KEY: z.string().optional(),
+  LANGFUSE_BASE_URL: z.url().default("https://cloud.langfuse.com"),
+  LANGFUSE_CAPTURE_CONTENT: z.stringbool().default(false),
   VERCEL_TOKEN: z.string().optional(),
   VERCEL_TEAM_ID: z.string().optional(),
   PUBLISH_DOMAIN: z.string().min(1).default("vercel.app"),
@@ -50,6 +55,10 @@ const restore = createRestorer({ snapshots, objects, logger });
 const snapshotQueue = createSnapshotQueue(connection);
 const snapshotWorker = createSnapshotWorker({ connection, sandboxes, snapshots, objects, logger: logger.child({ queue: "snapshot" }) });
 const lock = new RedisProjectLock(connection);
+const langfuse =
+  env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY
+    ? new Langfuse({ publicKey: env.LANGFUSE_PUBLIC_KEY, secretKey: env.LANGFUSE_SECRET_KEY, baseUrl: env.LANGFUSE_BASE_URL, captureContent: env.LANGFUSE_CAPTURE_CONTENT, logger })
+    : undefined;
 const host = env.VERCEL_TOKEN
   ? new VercelHost({ token: env.VERCEL_TOKEN, domain: env.PUBLISH_DOMAIN, ...(env.VERCEL_TEAM_ID ? { teamId: env.VERCEL_TEAM_ID } : {}) })
   : undefined;
@@ -77,14 +86,16 @@ const { shutdown } = createRunWorker({
     const abort = new AbortController();
     signal.addEventListener("abort", () => abort.abort(signal.reason), { once: true });
     const unwatch = await control.onStop(job.runId, () => abort.abort());
+    const trace = langfuse?.trace(job);
     try {
       const onEvent = sinkFor(job.runId);
       const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger: runLogger });
-      const registry = await modelsFor(job.projectId);
+      const registry = await modelsFor(job.projectId, trace?.observe);
       await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger: runLogger, signal: abort.signal });
     } finally {
       await unwatch();
       await held.release();
+      await trace?.finish();
     }
   },
   async onJobLost(job, error) {
