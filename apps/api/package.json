@@ -16,6 +16,7 @@
   "dependencies": {
     "@crafter/access": "workspace:*",
     "@crafter/db": "workspace:*",
+    "@crafter/observability": "workspace:*",
     "@crafter/queue": "workspace:*",
     "@crafter/shared": "workspace:*",
     "@elysiajs/cors": "^1.4.0",

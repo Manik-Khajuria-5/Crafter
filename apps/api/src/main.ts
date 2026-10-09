@@ -1,5 +1,6 @@
 import { accessPolicyFrom, createAccessService, createGuestLinks, createKeyVault } from "@crafter/access";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
+import { createHttpMetrics, createRegistry, startOpsServer, watchGauge } from "@crafter/observability";
 import { RedisProjectLock, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
@@ -32,7 +33,10 @@ const auth = createAuth({
   canJoin: access.canJoin,
   ...(google ? { google } : {}),
 });
+const metrics = createRegistry("api");
+watchGauge(metrics, "crafter_sse_connections", "Open event streams", () => bus.listenerCount);
 const app = createApp({
+  observeRequest: createHttpMetrics(metrics),
   webOrigin: env.WEB_ORIGIN,
   logger,
   resolveSession: authSessionResolver(auth),
@@ -54,9 +58,11 @@ const app = createApp({
   publishQueue: publishQueue.producer,
   ...(env.E2B_API_KEY ? { workspaces: new E2BWorkspaces(env.E2B_API_KEY) } : {}),
 }).listen(env.PORT);
+const ops = startOpsServer(env.METRICS_PORT, { registry: metrics, checks: { postgres: () => database.ping(), redis: () => redis.ping() } });
 logger.info({ port: env.PORT }, "api listening");
 
 const shutdown = async () => {
+  await ops.stop();
   await app.stop();
   await runQueue.close();
   await publishQueue.close();

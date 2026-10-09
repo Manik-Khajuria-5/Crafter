@@ -9,5 +9,5 @@ export async function createTestDb(): Promise<DbHandle> {
   const client = new PGlite();
   const db = drizzle({ client, schema, casing: "snake_case" });
   await migrate(db, { migrationsFolder });
-  return { db, close: () => client.close() };
+  return { db, ping: async () => void (await client.query("select 1")), close: () => client.close() };
 }

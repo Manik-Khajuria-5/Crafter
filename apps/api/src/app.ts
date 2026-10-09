@@ -1,6 +1,7 @@
 import { cors } from "@elysiajs/cors";
 import type { AccessService, GuestLinks, KeyVault } from "@crafter/access";
 import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
+import type { HttpObservation } from "@crafter/observability";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
@@ -46,6 +47,7 @@ export type AppOptions = {
   workspaces?: WorkspaceGateway;
   authHandler?: (request: Request) => Promise<Response>;
   logger?: Logger;
+  observeRequest?: (seen: HttpObservation) => void;
   version?: string;
 };
 
@@ -54,7 +56,7 @@ export function createApp(options: AppOptions) {
   const authHandler = options.authHandler;
   const workspaces = options.workspaces ?? noWorkspaces;
   const app = new Elysia()
-    .use(requestLog(logger))
+    .use(requestLog(logger, options.observeRequest))
     .use(errorHandler(logger))
     .use(cors({ origin: options.webOrigin, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"] }))
     .get("/health", () => ({ ok: true, version: options.version ?? "dev" }));

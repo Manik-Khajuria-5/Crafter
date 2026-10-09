@@ -12,6 +12,10 @@ export interface EventBus {
 class Listeners {
   private readonly byChannel = new Map<string, Set<LiveListener>>();
 
+  get size(): number {
+    return [...this.byChannel.values()].reduce((total, set) => total + set.size, 0);
+  }
+
   add(channel: string, listener: LiveListener): boolean {
     const existing = this.byChannel.get(channel);
     if (existing) {
@@ -45,6 +49,10 @@ export class RedisEventBus implements EventBus {
       const message = parseLiveMessage(raw);
       if (message) this.listeners.emit(channel, message);
     });
+  }
+
+  get listenerCount(): number {
+    return this.listeners.size;
   }
 
   async subscribe(runId: string, listener: LiveListener): Promise<Unsubscribe> {

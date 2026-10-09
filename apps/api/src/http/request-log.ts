@@ -1,3 +1,4 @@
+import type { HttpObservation } from "@crafter/observability";
 import type { Logger } from "@crafter/shared";
 import { Elysia } from "elysia";
 
@@ -16,16 +17,19 @@ export function requestId(request: Request): string {
   return id;
 }
 
-export const requestLog = (logger: Logger) =>
+export const requestLog = (logger: Logger, observe?: (seen: HttpObservation) => void) =>
   new Elysia({ name: "request-log" })
     .onRequest(({ request, set }) => {
       set.headers["x-request-id"] = requestId(request);
     })
-    .onAfterResponse({ as: "global" }, ({ request, set }) => {
+    .onAfterResponse({ as: "global" }, ({ request, set, route }) => {
       const { pathname } = new URL(request.url);
       if (QUIET.has(pathname)) return;
       const begun = started.get(request);
       const runId = RUN_PATH.exec(pathname)?.[1];
       const ms = begun ? Math.round(performance.now() - begun.at) : undefined;
-      logger.info({ requestId: begun?.id, method: request.method, path: pathname, status: set.status ?? 200, ms, ...(runId ? { runId } : {}) }, "request");
+      const { method } = request;
+      const status = Number(set.status ?? 200);
+      observe?.({ method, route: route || "unmatched", status, seconds: (ms ?? 0) / 1_000 });
+      logger.info({ requestId: begun?.id, method, path: pathname, status, ms, ...(runId ? { runId } : {}) }, "request");
     });

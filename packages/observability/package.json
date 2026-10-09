@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@crafter/shared": "workspace:*",
+    "prom-client": "^15.1.3",
     "zod": "^4.0.0"
   },
   "devDependencies": {

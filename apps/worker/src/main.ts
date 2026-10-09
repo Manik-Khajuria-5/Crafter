@@ -1,8 +1,8 @@
 import { accessEnvShape, accessPolicyFrom, createAccessService, createKeyVault } from "@crafter/access";
 import { VercelHost } from "@crafter/deploy";
 import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
-import { Langfuse } from "@crafter/observability";
-import { RedisProjectLock, RedisRunControl, createRedis, createSnapshotQueue } from "@crafter/queue";
+import { Langfuse, createRegistry, createRunMetrics, startOpsServer, watchGauge } from "@crafter/observability";
+import { RedisProjectLock, RedisRunControl, createRedis, createRunQueue, createSnapshotQueue } from "@crafter/queue";
 import { commonEnv, createLogger, loadEnv, withLogContext } from "@crafter/shared";
 import { storageEnvShape, storageFromEnv } from "@crafter/storage";
 import { z } from "zod";
@@ -28,6 +28,7 @@ const env = loadEnv({
   E2B_API_KEY: z.string().min(1),
   E2B_TEMPLATE: z.string().min(1).default("crafter-react-dev"),
   KEY_ENCRYPTION_KEY: z.string().optional(),
+  METRICS_PORT: z.coerce.number().int().positive().default(9465),
   LANGFUSE_PUBLIC_KEY: z.string().optional(),
   LANGFUSE_SECRET_KEY: z.string().optional(),
   LANGFUSE_BASE_URL: z.url().default("https://cloud.langfuse.com"),
@@ -75,7 +76,9 @@ const stopMaintenance = await startMaintenance({
 const control = new RedisRunControl(publisher, subscriber);
 const sinkFor = (runId: string) => createEventSink({ db: database.db, publisher, runId, logger });
 
-const { shutdown } = createRunWorker({
+const metrics = createRegistry("worker");
+const runMetrics = createRunMetrics(metrics);
+const { shutdown, active } = createRunWorker({
   connection,
   concurrency: env.WORKER_CONCURRENCY,
   graceMs: env.WORKER_SHUTDOWN_GRACE_MS,
@@ -86,12 +89,19 @@ const { shutdown } = createRunWorker({
     signal.addEventListener("abort", () => abort.abort(signal.reason), { once: true });
     const unwatch = await control.onStop(job.runId, () => abort.abort());
     const trace = langfuse?.trace(job);
+    const startedAt = performance.now();
+    let outcome = "crashed";
     try {
       const onEvent = sinkFor(job.runId);
       const onRound = snapshotRounds(job, { snapshots, queue: snapshotQueue.producer, logger });
-      const registry = await modelsFor(job.projectId, trace?.observe);
+      const registry = await modelsFor(job.projectId, (call) => {
+        runMetrics.modelCalled(call);
+        trace?.observe(call);
+      });
       await processRun(job, { projects, sandboxes, restore, registry, onEvent, onRound, logger, signal: abort.signal });
+      outcome = abort.signal.aborted ? "stopped" : "finished";
     } finally {
+      runMetrics.runFinished(job.kind, outcome, (performance.now() - startedAt) / 1_000);
       await unwatch();
       await held.release();
       await trace?.finish();
@@ -103,11 +113,17 @@ const { shutdown } = createRunWorker({
   },
 });
 
+const runQueue = createRunQueue(connection);
+watchGauge(metrics, "crafter_active_runs", "Runs being worked on", () => active.size);
+watchGauge(metrics, "crafter_runs_waiting", "Runs waiting for a worker", () => runQueue.queue.getWaitingCount());
+const ops = startOpsServer(env.METRICS_PORT, { registry: metrics, checks: { postgres: () => database.ping(), redis: () => connection.ping() } });
 logger.info({ concurrency: env.WORKER_CONCURRENCY }, "worker started");
 
 const stop = async (signal: string) => {
   logger.info({ signal }, "shutting down");
   await shutdown();
+  await ops.stop();
+  await runQueue.close();
   await stopMaintenance();
   await publishWorker.close();
   await snapshotWorker.close();
