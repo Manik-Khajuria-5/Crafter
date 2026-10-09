@@ -28,7 +28,7 @@ export const runs = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index().on(table.projectId, table.createdAt)],
+  (table) => [index().on(table.projectId, table.createdAt), index().on(table.createdAt)],
 );
 
 export type Run = typeof runs.$inferSelect;

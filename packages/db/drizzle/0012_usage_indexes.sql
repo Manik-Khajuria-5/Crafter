@@ -1,0 +1,2 @@
+CREATE INDEX "runs_created_at_index" ON "runs" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "events_usage_created_at_index" ON "events" USING btree ("created_at") WHERE type = 'usage';
