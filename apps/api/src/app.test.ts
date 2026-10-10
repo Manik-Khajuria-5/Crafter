@@ -1,5 +1,5 @@
-import type { AccessService, GuestLinks, KeyVault } from "@crafter/access";
-import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
+import type { AccessService, Admins, GuestLinks, KeyVault } from "@crafter/access";
+import type { PublicationRepository, SnapshotRepository, UsageRepository } from "@crafter/db";
 import { describe, expect, test } from "bun:test";
 import { createLogger } from "@crafter/shared";
 import { Elysia, t } from "elysia";
@@ -13,7 +13,7 @@ import type { SettingsRepository } from "./settings/repository";
 import { HttpError, errorHandler } from "./http/errors";
 
 const logger = createLogger("api-test", { level: "silent" });
-const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), announce: async () => ({ accepted: false, status: null }), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository, snapshots: {} as SnapshotRepository, access: {} as AccessService, guestLinks: {} as GuestLinks, vault: {} as KeyVault, publications: {} as PublicationRepository, publishQueue: { enqueue: async () => undefined } });
+const app = createApp({ webOrigin: "http://web.test", logger, resolveSession: async () => null, projects: {} as ProjectRepository, runs: {} as RunRepository, queue: { enqueue: async () => undefined }, lock: new MemoryProjectLock(), control: new MemoryRunControl(), announce: async () => ({ accepted: false, status: null }), bus: new MemoryEventBus(), events: {} as EventRepository, settings: {} as SettingsRepository, snapshots: {} as SnapshotRepository, access: {} as AccessService, guestLinks: {} as GuestLinks, admins: {} as Admins, usage: {} as UsageRepository, vault: {} as KeyVault, publications: {} as PublicationRepository, publishQueue: { enqueue: async () => undefined } });
 
 describe("api app", () => {
   test("answers health checks", async () => {

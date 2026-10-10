@@ -1,11 +1,12 @@
 import { cors } from "@elysiajs/cors";
-import type { AccessService, GuestLinks, KeyVault } from "@crafter/access";
-import type { PublicationRepository, SnapshotRepository } from "@crafter/db";
+import type { AccessService, Admins, GuestLinks, KeyVault } from "@crafter/access";
+import type { PublicationRepository, SnapshotRepository, UsageRepository } from "@crafter/db";
 import type { HttpObservation } from "@crafter/observability";
 import type { ProjectLock, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { accessRoutes } from "./access/routes";
+import { adminRoutes } from "./admin/routes";
 import { sessionGuard, type SessionResolver } from "./auth/guard";
 import type { Announce } from "./events/announce";
 import type { EventBus } from "./events/bus";
@@ -40,6 +41,8 @@ export type AppOptions = {
   snapshots: SnapshotRepository;
   access: AccessService;
   guestLinks: GuestLinks;
+  admins: Admins;
+  usage: UsageRepository;
   vault: KeyVault;
   checkKey?: KeyCheck;
   publications: PublicationRepository;
@@ -71,8 +74,9 @@ export function createApp(options: AppOptions) {
     .use(settingsRoutes(options))
     .use(keyRoutes({ ...options, checkKey: options.checkKey ?? checkAnthropicKey }))
     .use(accessRoutes(options))
+    .use(adminRoutes(options))
     .use(sessionGuard(options.resolveSession))
-    .get("/me", ({ user }) => ({ user }));
+    .get("/me", async ({ user }) => ({ user, isAdmin: await options.admins.isAdmin(user.id) }));
 }
 
 export type App = ReturnType<typeof createApp>;

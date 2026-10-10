@@ -29,7 +29,7 @@ describe("email auth", () => {
 
     const me = await app.handle(new Request("http://api.test/me", { headers: { cookie } }));
     expect(me.status).toBe(200);
-    expect(await me.json()).toEqual({ user: { id: expect.any(String), email: "ada@example.com", name: "Ada" } });
+    expect(await me.json()).toEqual({ user: { id: expect.any(String), email: "ada@example.com", name: "Ada" }, isAdmin: false });
   });
 
   test("turns away addresses that were not invited", async () => {

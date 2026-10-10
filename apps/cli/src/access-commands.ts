@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { pruneExpired, type AccessService, type GuestLinks } from "@crafter/access";
+import { createAdmins, pruneExpired, type AccessService, type GuestLinks } from "@crafter/access";
 import type { Database } from "@crafter/db";
 import { z } from "zod";
 import { UsageError } from "./args";
@@ -12,6 +12,8 @@ export const ACCESS_USAGE = [
   "  guest-link <label> [--steps n] [--hours n] [--uses n] [--days n]",
   "  guest-links",
   "  revoke-link <id>",
+  "  make-admin <email>",
+  "  remove-admin <email>",
   "  prune [--dry-run] [--days n]",
 ].join("\n");
 
@@ -72,6 +74,9 @@ export async function runAccessCommand(argv: string[], { db, access, links, webO
       return (await links.list()).map((link) => [link.id, link.label, `${link.uses}/${link.maxUses} used`, day(link.expiresAt)].join("\t"));
     case "revoke-link":
       return [(await links.revoke(checked(z.uuid(), target, "a guest link id is required"))) ? "revoked" : "no such link"];
+    case "make-admin":
+    case "remove-admin":
+      return [(await createAdmins(db).set(email(), command === "make-admin")) ? "done" : `${target} has no account yet`];
     case "prune": {
       const report = await pruneExpired(db, { dryRun, ...(days ? { keepDays: days } : {}) });
       return Object.entries(report).map(([name, rows]) => `${dryRun ? "would remove" : "removed"} ${rows} ${name}`);

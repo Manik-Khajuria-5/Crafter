@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   emailVerified: boolean().notNull().default(false),
   name: text().notNull(),
   image: text(),
+  isAdmin: boolean().notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

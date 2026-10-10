@@ -1,5 +1,5 @@
-import { accessPolicyFrom, createAccessService, createGuestLinks, createKeyVault } from "@crafter/access";
-import { createDb, createPublicationRepository, createSnapshotRepository } from "@crafter/db";
+import { accessPolicyFrom, createAccessService, createAdmins, createGuestLinks, createKeyVault } from "@crafter/access";
+import { createDb, createPublicationRepository, createSnapshotRepository, createUsageRepository } from "@crafter/db";
 import { createHttpMetrics, createRegistry, startOpsServer, watchGauge } from "@crafter/observability";
 import { RedisProjectLock, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
@@ -53,6 +53,8 @@ const app = createApp({
   snapshots: createSnapshotRepository(database.db),
   access,
   vault: createKeyVault(database.db, env.KEY_ENCRYPTION_KEY),
+  admins: createAdmins(database.db),
+  usage: createUsageRepository(database.db),
   guestLinks: createGuestLinks(database.db),
   publications: createPublicationRepository(database.db),
   publishQueue: publishQueue.producer,
