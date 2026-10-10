@@ -6,6 +6,7 @@ import { BuilderPage } from "@/features/builder";
 import { HomePage } from "@/routes/home";
 import { NotFoundPage } from "@/routes/not-found";
 import { ProjectsPage } from "@/routes/projects";
+import { AdminPage } from "@/routes/admin";
 import { SettingsPage } from "@/routes/settings";
 import { RouteError } from "./route-error";
 import { GuestOnly, RequireAuth } from "./session";
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:projectId", element: <BuilderPage /> },
+          { path: "admin", element: <AdminPage /> },
           { path: "settings", element: <SettingsPage /> },
         ],
       },

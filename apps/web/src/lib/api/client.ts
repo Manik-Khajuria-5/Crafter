@@ -1,4 +1,4 @@
-import type { Access, Design, ModelOption, OwnKeyState, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, User, Version, WorkspaceFile } from "./types";
+import type { Access, Design, GuestLink, GuestLinkInput, Invite, InviteInput, ModelOption, OwnKeyState, PreviewStatus, Project, ProjectInput, ProjectPatch, Publication, PublicationState, Run, RunReply, Settings, SettingsPatch, UsageReport, User, Version, WorkspaceFile } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -62,6 +62,16 @@ export function createApiClient(options: ApiClientOptions) {
       versions: async (projectId: string) => (await request<{ versions: Version[] }>("GET", `${projectPath(projectId)}/versions`)).versions,
       rewind: async (projectId: string, versionId: string) =>
         (await request<{ run: Run }>("POST", `${projectPath(projectId)}/rewind`, { versionId })).run,
+    },
+    admin: {
+      isAdmin: async () => (await request<{ isAdmin: boolean }>("GET", "/me")).isAdmin,
+      usage: (days: number) => request<UsageReport>("GET", `/admin/usage?days=${days}`),
+      invites: async () => (await request<{ invites: Invite[] }>("GET", "/admin/invites")).invites,
+      invite: (input: InviteInput) => request<{ invite: Invite }>("POST", "/admin/invites", input),
+      uninvite: (email: string) => request<void>("DELETE", `/admin/invites/${encodeURIComponent(email)}`),
+      guestLinks: async () => (await request<{ links: GuestLink[] }>("GET", "/admin/guest-links")).links,
+      createLink: (input: GuestLinkInput) => request<{ link: GuestLink; url: string }>("POST", "/admin/guest-links", input),
+      revokeLink: (id: string) => request<void>("DELETE", `/admin/guest-links/${encodeURIComponent(id)}`),
     },
     access: {
       get: async () => (await request<{ access: Access }>("GET", "/access")).access,

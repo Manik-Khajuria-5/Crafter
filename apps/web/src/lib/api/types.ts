@@ -1,5 +1,16 @@
 import type { CoderModel, RunStatus } from "@crafter/shared/client";
 
+export type UsageReport = {
+  totals: { users: number; projects: number; publishedSites: number; runs: Partial<Record<RunStatus, number>>; tokens: number; costUsd: number };
+  daily: { day: string; runs: number; failed: number; tokens: number; costUsd: number }[];
+  topUsers: { id: string; email: string; name: string; tier: string | null; stepsUsed: number; runs: number; costUsd: number }[];
+};
+
+export type Invite = { email: string; tier: string; stepLimit: number; accessUntil: string | null };
+export type InviteInput = { email: string; steps?: number; days?: number };
+export type GuestLink = { id: string; label: string; uses: number; maxUses: number; expiresAt: string };
+export type GuestLinkInput = { label: string; steps: number; hours: number; uses: number; days: number };
+
 export type User = { id: string; email: string; name: string };
 
 export type Project = {

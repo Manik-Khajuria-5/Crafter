@@ -12,6 +12,7 @@
   --border: oklch(0.92 0.004 286);
   --ring: oklch(0.705 0.015 286);
   --destructive: oklch(0.577 0.245 27);
+  --chart: #257de0;
   --radius: 0.625rem;
 }
 
@@ -25,6 +26,7 @@
   --border: oklch(1 0 0 / 12%);
   --ring: oklch(0.552 0.016 286);
   --destructive: oklch(0.704 0.191 22);
+  --chart: #338ced;
 }
 
 @theme inline {
@@ -36,6 +38,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-chart: var(--chart);
   --color-destructive: var(--destructive);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

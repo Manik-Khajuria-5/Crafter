@@ -1,9 +1,11 @@
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useIsAdmin } from "@/features/admin/queries";
 import { useSession } from "./session";
 
 export function UserMenu() {
   const { user, pending, signOut } = useSession();
+  const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   if (pending) return null;
   if (!user) {
@@ -22,6 +24,7 @@ export function UserMenu() {
       <Link to="/projects" className={buttonVariants({ variant: "ghost", size: "sm" })}>
         Projects
       </Link>
+      {isAdmin ? <Link to="/admin" className={buttonVariants({ variant: "ghost", size: "sm" })}>Admin</Link> : null}
       <Link to="/settings" className={buttonVariants({ variant: "ghost", size: "sm" })}>
         {user.name}
       </Link>
