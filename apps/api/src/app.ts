@@ -2,7 +2,7 @@ import { cors } from "@elysiajs/cors";
 import type { AccessService, Admins, GuestLinks, KeyVault } from "@crafter/access";
 import type { PublicationRepository, SnapshotRepository, UsageRepository } from "@crafter/db";
 import type { HttpObservation } from "@crafter/observability";
-import type { ProjectLock, RunControl } from "@crafter/queue";
+import type { ProjectLock, RateLimiter, RunControl } from "@crafter/queue";
 import { createLogger, type Logger, type PublishQueue, type RunQueue } from "@crafter/shared";
 import { Elysia } from "elysia";
 import { accessRoutes } from "./access/routes";
@@ -13,6 +13,7 @@ import type { EventBus } from "./events/bus";
 import type { EventRepository } from "./events/repository";
 import { historyRoutes } from "./history/routes";
 import { errorHandler } from "./http/errors";
+import { rateLimit } from "./http/rate-limit";
 import { requestLog } from "./http/request-log";
 import type { ProjectRepository } from "./projects/repository";
 import { projectRoutes } from "./projects/routes";
@@ -49,6 +50,8 @@ export type AppOptions = {
   publishQueue: PublishQueue;
   workspaces?: WorkspaceGateway;
   authHandler?: (request: Request) => Promise<Response>;
+  limiter?: RateLimiter;
+  proxyHops?: number;
   logger?: Logger;
   observeRequest?: (seen: HttpObservation) => void;
   version?: string;
@@ -63,6 +66,7 @@ export function createApp(options: AppOptions) {
     .use(errorHandler(logger))
     .use(cors({ origin: options.webOrigin, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"] }))
     .get("/health", () => ({ ok: true, version: options.version ?? "dev" }));
+  if (options.limiter) app.use(rateLimit({ limiter: options.limiter, logger, proxyHops: options.proxyHops ?? 0 }));
   if (authHandler) app.all("/api/auth/*", ({ request }) => authHandler(request));
   return app
     .use(projectRoutes(options))

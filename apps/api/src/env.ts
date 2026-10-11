@@ -7,6 +7,7 @@ export const apiEnvShape = {
   ...accessEnvShape,
   PORT: z.coerce.number().int().positive().default(3001),
   METRICS_PORT: z.coerce.number().int().positive().default(9464),
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
   WEB_ORIGIN: z.url().default("http://localhost:5173"),
   API_URL: z.url().default("http://localhost:3001"),
   DATABASE_URL: z.string().min(1),

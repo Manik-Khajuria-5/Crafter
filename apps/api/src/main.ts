@@ -1,7 +1,7 @@
 import { accessPolicyFrom, createAccessService, createAdmins, createGuestLinks, createKeyVault } from "@crafter/access";
 import { createDb, createPublicationRepository, createSnapshotRepository, createUsageRepository } from "@crafter/db";
 import { createHttpMetrics, createRegistry, startOpsServer, watchGauge } from "@crafter/observability";
-import { RedisProjectLock, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
+import { RedisProjectLock, RedisRateLimiter, RedisRunControl, createPublishQueue, createRedis, createRunQueue } from "@crafter/queue";
 import { createLogger } from "@crafter/shared";
 import { createApp } from "./app";
 import { authSessionResolver, createAuth } from "./auth/auth";
@@ -44,6 +44,8 @@ const app = createApp({
   projects: createProjectRepository(database.db),
   runs: createRunRepository(database.db),
   queue: runQueue.producer,
+  limiter: new RedisRateLimiter(redis),
+  proxyHops: env.TRUSTED_PROXY_HOPS,
   lock: new RedisProjectLock(redis),
   control: new RedisRunControl(redis, createRedis(env.REDIS_URL)),
   bus,
