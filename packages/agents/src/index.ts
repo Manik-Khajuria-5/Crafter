@@ -8,6 +8,7 @@ export { StructuredOutputError, generateStructured, parseJsonText, type Structur
 export * from "./sandbox/types";
 export { PathEscapeError, resolveInRoot } from "./sandbox/paths";
 export { E2BSandbox, PROJECT_ROOT, type E2BCreateOptions } from "./sandbox/e2b";
+export { GuardedSandbox, SANDBOX_LIMITS, SandboxPolicyError, secretsIn, type SandboxLimits } from "./sandbox/guarded";
 export { FakeSandbox } from "./sandbox/fake";
 export * from "./tools/tool";
 export { listFilesTool, readFileTool, writeFileTool } from "./tools/files";

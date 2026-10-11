@@ -1,4 +1,4 @@
-import { E2BSandbox, closeToolCalls, describeEarlierRuns, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
+import { E2BSandbox, GuardedSandbox, secretsIn, closeToolCalls, describeEarlierRuns, messageChars, type ChatMessage, type Sandbox } from "@crafter/agents";
 import { contextMessages, listTodos, messages, projects, runs, type Database } from "@crafter/db";
 import { and, asc, count, desc, eq, gt, ne } from "drizzle-orm";
 import { createDecisionStore } from "./decisions";
@@ -82,9 +82,11 @@ export function createProjectStore(db: Database): ProjectStore {
   };
 }
 
-export function e2bSandboxes(apiKey: string, template: string): SandboxProvider {
+export function e2bSandboxes(apiKey: string, template: string, env: Record<string, string | undefined> = process.env): SandboxProvider {
+  const secrets = secretsIn(env);
+  const guard = async (opening: Promise<Sandbox>) => new GuardedSandbox(await opening, secrets);
   return {
-    create: (metadata): Promise<Sandbox> => E2BSandbox.create({ apiKey, template, metadata }),
-    connect: (id): Promise<Sandbox> => E2BSandbox.connect(id, { apiKey }),
+    create: (metadata) => guard(E2BSandbox.create({ apiKey, template, metadata })),
+    connect: (id) => guard(E2BSandbox.connect(id, { apiKey })),
   };
 }
