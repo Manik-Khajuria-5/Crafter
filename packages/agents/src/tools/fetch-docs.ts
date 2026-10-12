@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { shellQuote } from "../snapshot/repo";
 import { defineTool, failure, truncate } from "./tool";
+import { isPublicHost } from "./untrusted";
 
 export const DOCS_CHARS = 30_000;
 
@@ -31,6 +32,7 @@ export const fetchDocsTool = defineTool({
   description: "Download a public documentation page over https and return its text. Prefer raw markdown or a package readme when there is one.",
   schema: z.object({ url: z.url({ protocol: /^https$/ }).max(2_000) }),
   async run({ url }, { sandbox, signal }) {
+    if (!isPublicHost(new URL(url).hostname)) return failure(`refused to fetch ${url}: only public websites are allowed`);
     const flags = "-sSL --fail --proto '=https' --proto-redir '=https' --max-redirs 5 --max-time 20 --max-filesize 3000000";
     const result = await sandbox.exec(`curl ${flags} -- ${shellQuote(url)}`, { timeoutMs: 30_000, ...(signal ? { signal } : {}) });
     if (result.exitCode !== 0) return failure(`could not fetch ${url}: ${result.stderr.trim().slice(0, 300) || `curl exit code ${result.exitCode}`}`);

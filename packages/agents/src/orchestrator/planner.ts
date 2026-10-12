@@ -5,6 +5,7 @@ import type { EventSink } from "../agent/loop";
 import type { ProviderRegistry } from "../llm/registry";
 import { StructuredOutputError, generateStructured } from "../llm/structured";
 import type { Sandbox } from "../sandbox/types";
+import { fenced } from "../tools/untrusted";
 import { findCycle } from "./dag";
 
 export const MAX_TODOS = 8;
@@ -66,9 +67,9 @@ export const singleTodo = (prompt: string): PlannedTodo => ({
 export async function planTodos({ prompt, background }: PlanRequest, deps: PlannerDeps): Promise<PlannedTodo[]> {
   const { files, dependencies } = await buildProjectContext(deps.sandbox);
   const text = [
-    `<request>\n${prompt}\n</request>`,
-    ...(background ? [`<background>\n${background}\n</background>`] : []),
-    `<project_files>\n${files.join("\n")}\n</project_files>`,
+    fenced("request", prompt),
+    ...(background ? [fenced("background", background)] : []),
+    fenced("project_files", files.join("\n")),
     `<dependencies>\n${dependencies.join("\n")}\n</dependencies>`,
   ].join("\n\n");
   try {

@@ -43,6 +43,7 @@ export { uiExpert } from "./subagents/ui-expert";
 export { runTester, tester, type TestIssue, type Verdict } from "./subagents/tester";
 export { debugDetail, debuggerAgent, runDebugger, type DebugRequest } from "./subagents/debugger";
 export { researcher } from "./subagents/researcher";
+export { UNTRUSTED_NOTICE, fenced, guardOutput, isPublicHost, looksLikeInjection } from "./tools/untrusted";
 export { fetchDocsTool, htmlToText } from "./tools/fetch-docs";
 export { TEAM } from "./subagents/team";
 export { MAX_TODOS, planTodos, singleTodo, type PlanRequest, type PlannerDeps } from "./orchestrator/planner";

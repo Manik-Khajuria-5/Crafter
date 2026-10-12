@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { EventSink } from "../agent/loop";
 import type { ProviderRegistry } from "../llm/registry";
 import { generateStructured } from "../llm/structured";
+import { fenced } from "../tools/untrusted";
 
 export const MAX_DESIGN_CHARS = 40_000;
 export const DESIGN_MAX_TOKENS = 16_000;
@@ -39,7 +40,7 @@ async function drawDesign(brief: string, direction: string, { registry, onEvent,
   return generateStructured({
     model: registry.forRole("uiExpert"),
     system: SYSTEM,
-    messages: [{ role: "user", content: [{ type: "text", text: `<request>\n${brief}\n</request>\n\n<style_direction>\n${direction}\n</style_direction>` }] }],
+    messages: [{ role: "user", content: [{ type: "text", text: `${fenced("request", brief)}\n\n<style_direction>\n${direction}\n</style_direction>` }] }],
     name: "design",
     description: "Record the finished mockup",
     schema,

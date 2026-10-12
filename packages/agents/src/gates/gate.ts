@@ -3,6 +3,7 @@ import type { EventSink } from "../agent/loop";
 import type { ProviderRegistry } from "../llm/registry";
 import { StructuredOutputError, generateStructured } from "../llm/structured";
 import { textOf, type ChatMessage } from "../llm/types";
+import { fenced } from "../tools/untrusted";
 
 export type GateDeps = {
   registry: Pick<ProviderRegistry, "forRole">;
@@ -34,8 +35,8 @@ export function conversationDigest(history: ChatMessage[]): string {
 
 export function gatePrompt(prompt: string, history: ChatMessage[] = []): string {
   const digest = conversationDigest(history);
-  const request = `<request>\n${prompt}\n</request>`;
-  return digest ? `<conversation>\n${digest}\n</conversation>\n\n${request}` : request;
+  const request = fenced("request", prompt);
+  return digest ? `${fenced("conversation", digest)}\n\n${request}` : request;
 }
 
 export async function askGate<Schema extends z.ZodObject, Fallback>(

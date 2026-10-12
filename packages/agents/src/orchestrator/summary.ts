@@ -4,6 +4,7 @@ import type { EventSink } from "../agent/loop";
 import type { ProviderRegistry } from "../llm/registry";
 import { generateStructured } from "../llm/structured";
 import type { TestIssue } from "../subagents/tester";
+import { fenced } from "../tools/untrusted";
 import type { TaskState } from "./orchestrate";
 
 export type RunReport = { goal: string; todos: PlannedTodo[]; states: ReadonlyMap<string, TaskState>; issues: TestIssue[] };
@@ -37,7 +38,7 @@ export function plainSummary(report: RunReport): string {
 export function describeReport({ goal, todos, states, issues }: RunReport): string {
   const work = todos.map(({ key, title }) => `- [${states.get(key)?.status ?? "PENDING"}] ${title}: ${states.get(key)?.summary ?? ""}`);
   const problems = issues.map(({ message }) => `- ${message}`);
-  return [`<request>\n${goal}\n</request>`, `<work>\n${work.join("\n")}\n</work>`, `<known_problems>\n${problems.join("\n") || "none"}\n</known_problems>`].join("\n\n");
+  return [fenced("request", goal), fenced("work", work.join("\n")), fenced("known_problems", problems.join("\n") || "none")].join("\n\n");
 }
 
 export async function summarizeRun(report: RunReport, { registry, onEvent, signal }: SummaryDeps): Promise<string> {

@@ -1,9 +1,9 @@
 import type { ProjectLock, RunControl } from "@crafter/queue";
-import { isPaused, isTerminal, type Logger, type RunQueue } from "@crafter/shared";
+import { cleanPrompt, isPaused, isTerminal, type Logger, type RunQueue } from "@crafter/shared";
 import { Elysia, t } from "elysia";
 import { createAccessGate, type AccessGateDeps } from "../access/gate";
 import { sessionGuard, type SessionResolver } from "../auth/guard";
-import { conflict, notFound } from "../http/errors";
+import { badRequest, conflict, notFound } from "../http/errors";
 import type { Announce } from "../events/announce";
 import type { EventBus } from "../events/bus";
 import type { EventRepository } from "../events/repository";
@@ -39,9 +39,11 @@ export const runRoutes = ({ projects, runs, queue, lock, control, announce, bus,
       async ({ user, params, body, set }) => {
         const project = await projects.get(user.id, params.id);
         if (!project) throw notFound("project");
+        const prompt = cleanPrompt(body.prompt);
+        if (!prompt) throw badRequest("describe what you want to build");
         await gate.require(user);
         const kind = (await runs.list(project.id)).length > 0 ? "followup" : "start";
-        const run = await launch({ projectId: project.id, prompt: body.prompt, kind });
+        const run = await launch({ projectId: project.id, prompt, kind });
         set.status = 201;
         return { run };
       },

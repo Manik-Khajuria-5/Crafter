@@ -1,5 +1,5 @@
 import type { Run } from "@crafter/db";
-import type { AgentEventOf, Answer, Question, RunStatus } from "@crafter/shared";
+import { cleanPrompt, type AgentEventOf, type Answer, type Question, type RunStatus } from "@crafter/shared";
 import type { Announce } from "../events/announce";
 import type { EventRepository } from "../events/repository";
 import { HttpError, badRequest, conflict } from "../http/errors";
@@ -21,7 +21,7 @@ const PAUSE_EVENTS: Partial<Record<RunStatus, PauseType>> = {
 };
 
 export function matchAnswers(questions: Question[], submitted: SubmittedAnswer[]): Answer[] {
-  const given = new Map(submitted.map(({ questionId, answer }) => [questionId, answer.trim()]));
+  const given = new Map(submitted.map(({ questionId, answer }) => [questionId, cleanPrompt(answer)]));
   for (const id of given.keys()) {
     if (!questions.some((question) => question.id === id)) throw badRequest(`unknown question: ${id}`);
   }

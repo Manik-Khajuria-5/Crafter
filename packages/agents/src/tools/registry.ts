@@ -4,6 +4,7 @@ import { runCommandTool } from "./command";
 import { editFileTool } from "./edit";
 import { listFilesTool, readFileTool, writeFileTool } from "./files";
 import { failure, type Tool, type ToolContext, type ToolOutput } from "./tool";
+import { guardOutput } from "./untrusted";
 
 export function toInputSchema(schema: z.ZodType): JsonSchema {
   const inputSchema = z.toJSONSchema(schema, { io: "input" }) as JsonSchema;
@@ -50,7 +51,8 @@ export class ToolRegistry {
       return failure(`INVALID_INPUT for ${name}: ${issues.join("; ")}. Received: ${JSON.stringify(input)?.slice(0, 500)}`);
     }
     try {
-      return await tool.run(parsed.data, context);
+      const result = await tool.run(parsed.data, context);
+      return { ...result, output: guardOutput(result.output) };
     } catch (error) {
       return failure(`${name} failed: ${error instanceof Error ? error.message : String(error)}`);
     }
