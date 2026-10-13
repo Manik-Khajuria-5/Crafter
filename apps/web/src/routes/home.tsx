@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "@/app/session";
 import { AccessGate, useAccess } from "@/features/access";
-import { LiveDemo } from "@/features/landing";
+import { HowItWorks, LiveDemo } from "@/features/landing";
 import { PromptBox } from "@/features/projects/prompt-box";
 import { PENDING_PROMPT_KEY, useStartProject } from "@/features/projects/start-project";
 import { TemplateGallery } from "@/features/projects/template-gallery";
@@ -46,7 +46,12 @@ export function HomePage() {
       </AccessGate>
       {start.error ? <p className="text-sm text-destructive">{start.error.message}</p> : null}
       <TemplateGallery onPick={setDraft} />
-      {visitor ? <LiveDemo /> : null}
+      {visitor ? (
+        <>
+          <LiveDemo />
+          <HowItWorks />
+        </>
+      ) : null}
     </section>
   );
 }
