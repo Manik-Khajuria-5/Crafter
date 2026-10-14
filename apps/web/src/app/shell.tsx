@@ -1,8 +1,10 @@
-import { Link, Outlet } from "react-router";
+import { Link, Outlet, useMatch } from "react-router";
+import { Footer } from "./footer";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
 export function Shell() {
+  const inBuilder = useMatch("/projects/:projectId") !== null;
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex h-14 items-center justify-between border-b border-border px-4">
@@ -17,6 +19,7 @@ export function Shell() {
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
+      {inBuilder ? null : <Footer />}
     </div>
   );
 }

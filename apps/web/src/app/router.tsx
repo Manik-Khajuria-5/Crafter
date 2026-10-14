@@ -7,6 +7,9 @@ import { HomePage } from "@/routes/home";
 import { NotFoundPage } from "@/routes/not-found";
 import { ProjectsPage } from "@/routes/projects";
 import { AdminPage } from "@/routes/admin";
+import { DocsPage } from "@/routes/info/docs";
+import { PrivacyPage } from "@/routes/info/privacy";
+import { TermsPage } from "@/routes/info/terms";
 import { SettingsPage } from "@/routes/settings";
 import { RouteError } from "./route-error";
 import { GuestOnly, RequireAuth } from "./session";
@@ -18,6 +21,9 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "docs", element: <DocsPage /> },
+      { path: "privacy", element: <PrivacyPage /> },
+      { path: "terms", element: <TermsPage /> },
       {
         element: <GuestOnly />,
         children: [
