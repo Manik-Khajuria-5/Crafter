@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { usePageTitle } from "@/app/page-title";
 import { authClient } from "@/lib/auth";
 import { AuthCard, Field } from "./auth-card";
 
 export function SignUpPage() {
+  usePageTitle("Create an account");
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [pending, setPending] = useState(false);

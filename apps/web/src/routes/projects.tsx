@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { usePageTitle } from "@/app/page-title";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { ProjectCard } from "@/features/projects/project-card";
 import { useProjects } from "@/features/projects/queries";
 
 export function ProjectsPage() {
+  usePageTitle("Projects");
   const { data: projects, isPending, error, refetch } = useProjects();
   const [query, setQuery] = useState("");
   const [starredOnly, setStarredOnly] = useState(false);

@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/app/page-title";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KeySection } from "@/features/settings/key-section";
@@ -6,6 +7,7 @@ import { ProfileForm } from "@/features/settings/profile-form";
 import { useSettings } from "@/features/settings/queries";
 
 export function SettingsPage() {
+  usePageTitle("Settings");
   const { data, isPending, error, refetch } = useSettings();
   if (isPending) return <LoadingState label="Loading settings…" />;
   if (error) return <ErrorState title="Could not load settings" error={error} onRetry={() => void refetch()} />;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePageTitle } from "@/app/page-title";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { GuestLinks, Invites } from "@/features/admin/access-lists";
@@ -8,6 +9,7 @@ import { UsageView } from "@/features/admin/usage-view";
 const WINDOWS = [7, 30, 90];
 
 export function AdminPage() {
+  usePageTitle("Admin");
   const [days, setDays] = useState(30);
   const { data, error, refetch } = useUsage(days);
   if (error) return <ErrorState title="Could not load usage" error={error} onRetry={() => void refetch()} />;
