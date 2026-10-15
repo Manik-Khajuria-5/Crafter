@@ -5,6 +5,7 @@ import { z } from "zod";
 export const apiEnvShape = {
   ...commonEnv,
   ...accessEnvShape,
+  APP_VERSION: z.string().min(1).default("dev"),
   PORT: z.coerce.number().int().positive().default(3001),
   METRICS_PORT: z.coerce.number().int().positive().default(9464),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),

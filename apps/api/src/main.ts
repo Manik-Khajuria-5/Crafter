@@ -37,6 +37,7 @@ const metrics = createRegistry("api");
 watchGauge(metrics, "crafter_sse_connections", "Open event streams", () => bus.listenerCount);
 const app = createApp({
   observeRequest: createHttpMetrics(metrics),
+  version: env.APP_VERSION,
   webOrigin: env.WEB_ORIGIN,
   logger,
   resolveSession: authSessionResolver(auth),

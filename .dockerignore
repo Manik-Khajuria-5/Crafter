@@ -1,0 +1,13 @@
+**
+!package.json
+!bun.lock
+!tsconfig.json
+!packages
+!apps
+**/node_modules
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+**/*.test.ts
+**/*.test.tsx
