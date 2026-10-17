@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  LOG_LEVEL: info
+  PORT: "3001"
+  METRICS_PORT: "9464"
+  TRUSTED_PROXY_HOPS: "2"
+  API_URL: https://${API_HOST}
+  WEB_ORIGIN: ${WEB_ORIGIN}
+  ACCESS_MODE: ${ACCESS_MODE}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-config
+data:
+  LOG_LEVEL: info
+  METRICS_PORT: "9465"
+  ACCESS_MODE: ${ACCESS_MODE}
+  WORKER_CONCURRENCY: "4"
+  WORKER_SHUTDOWN_GRACE_MS: "540000"
+  E2B_TEMPLATE: crafter-react-dev
+  PUBLISH_DOMAIN: ${PUBLISH_DOMAIN}
+  S3_ENDPOINT: ${S3_ENDPOINT}
+  S3_REGION: auto
+  S3_BUCKET: ${S3_BUCKET}

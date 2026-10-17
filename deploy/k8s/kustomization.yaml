@@ -10,3 +10,5 @@ resources:
   - worker.yaml
   - ingress.yaml
   - scaling.yaml
+  - config.yaml
+  - secrets.yaml
