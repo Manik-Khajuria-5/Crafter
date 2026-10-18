@@ -1,5 +1,5 @@
 import { S3Client } from "bun";
-import { ObjectMissingError, type ObjectStore } from "./store";
+import { ObjectMissingError, type ObjectStore, type StoredObject } from "./store";
 
 export type S3Options = { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string };
 
@@ -31,5 +31,24 @@ export class S3ObjectStore implements ObjectStore {
 
   async remove(key: string): Promise<void> {
     await this.client.delete(key);
+  }
+
+  async list(prefix: string): Promise<StoredObject[]> {
+    const found: StoredObject[] = [];
+    let continuationToken: string | undefined;
+    do {
+      const page = await this.client.list({ prefix, ...(continuationToken ? { continuationToken } : {}) });
+      for (const { key, size, lastModified } of page.contents ?? []) found.push({ key, size: size ?? 0, modifiedAt: new Date(lastModified ?? 0) });
+      continuationToken = page.isTruncated ? page.nextContinuationToken : undefined;
+    } while (continuationToken);
+    return found;
+  }
+
+  async upload(key: string, path: string): Promise<void> {
+    await this.client.write(key, Bun.file(path));
+  }
+
+  async download(key: string, path: string): Promise<void> {
+    await Bun.write(path, this.client.file(key));
   }
 }

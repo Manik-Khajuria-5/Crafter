@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-config
+data:
+  S3_ENDPOINT: ${S3_ENDPOINT}
+  S3_REGION: auto
+  S3_BUCKET: ${BACKUP_BUCKET}
+  BACKUP_KEEP_DAYS: "30"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: backup-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: google }
+  dataFrom:
+    - extract: { key: crafter-backup }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "15 2 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: { app: backup }
+        spec:
+          restartPolicy: Never
+          serviceAccountName: crafter
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            fsGroup: 999
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: backup
+              image: ${IMAGE_PREFIX}-ops:${IMAGE_TAG}
+              envFrom:
+                - configMapRef: { name: backup-config }
+                - secretRef: { name: backup-secrets }
+              resources:
+                requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 5Gi }
+                limits: { memory: 1Gi, ephemeral-storage: 5Gi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - { name: tmp, emptyDir: {} }

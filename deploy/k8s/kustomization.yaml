@@ -12,3 +12,4 @@ resources:
   - scaling.yaml
   - config.yaml
   - secrets.yaml
+  - backup.yaml

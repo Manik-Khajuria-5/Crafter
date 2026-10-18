@@ -1,8 +1,13 @@
+export type StoredObject = { key: string; size: number; modifiedAt: Date };
+
 export interface ObjectStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   get(key: string): Promise<Uint8Array>;
   exists(key: string): Promise<boolean>;
   remove(key: string): Promise<void>;
+  list(prefix: string): Promise<StoredObject[]>;
+  upload(key: string, path: string): Promise<void>;
+  download(key: string, path: string): Promise<void>;
 }
 
 export class ObjectMissingError extends Error {
@@ -14,6 +19,7 @@ export class ObjectMissingError extends Error {
 
 export class MemoryObjectStore implements ObjectStore {
   readonly objects = new Map<string, Uint8Array>();
+  readonly times = new Map<string, Date>();
   failWith: Error | undefined;
 
   private guard(): void {
@@ -23,6 +29,7 @@ export class MemoryObjectStore implements ObjectStore {
   async put(key: string, bytes: Uint8Array): Promise<void> {
     this.guard();
     this.objects.set(key, bytes.slice());
+    this.times.set(key, new Date());
   }
 
   async get(key: string): Promise<Uint8Array> {
@@ -40,5 +47,21 @@ export class MemoryObjectStore implements ObjectStore {
   async remove(key: string): Promise<void> {
     this.guard();
     this.objects.delete(key);
+  }
+
+  async list(prefix: string): Promise<StoredObject[]> {
+    this.guard();
+    return [...this.objects]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, bytes]) => ({ key, size: bytes.length, modifiedAt: this.times.get(key) ?? new Date() }))
+      .sort((a, b) => (a.key < b.key ? -1 : 1));
+  }
+
+  async upload(key: string, path: string): Promise<void> {
+    await this.put(key, await Bun.file(path).bytes());
+  }
+
+  async download(key: string, path: string): Promise<void> {
+    await Bun.write(path, await this.get(key));
   }
 }

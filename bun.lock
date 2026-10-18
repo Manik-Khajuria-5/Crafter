@@ -48,6 +48,18 @@
         "@crafter/config": "workspace:*",
       },
     },
+    "apps/ops": {
+      "name": "@crafter/ops",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/shared": "workspace:*",
+        "@crafter/storage": "workspace:*",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@crafter/config": "workspace:*",
+      },
+    },
     "apps/react-template": {
       "name": "@crafter/react-template",
       "version": "0.0.0",
@@ -324,6 +336,8 @@
     "@crafter/deploy": ["@crafter/deploy@workspace:packages/deploy"],
 
     "@crafter/observability": ["@crafter/observability@workspace:packages/observability"],
+
+    "@crafter/ops": ["@crafter/ops@workspace:apps/ops"],
 
     "@crafter/queue": ["@crafter/queue@workspace:packages/queue"],
 
