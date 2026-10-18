@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { bundleKey } from "./keys";
 import { S3ObjectStore } from "./s3";
 import { MemoryObjectStore, ObjectMissingError, type ObjectStore } from "./store";
@@ -51,6 +53,19 @@ describe.each(stores)("%s object store", (_name, create) => {
     expect(await store.exists(key)).toBe(false);
     await expect(store.get(key)).rejects.toBeInstanceOf(ObjectMissingError);
   });
+});
+
+test("memory store lists by prefix and moves files", async () => {
+  const store = new MemoryObjectStore();
+  await store.put("b/2", new Uint8Array(3));
+  await store.put("b/1", new Uint8Array(1));
+  await store.put("c/1", new Uint8Array(1));
+  expect((await store.list("b/")).map(({ key, size }) => [key, size])).toEqual([["b/1", 1], ["b/2", 3]]);
+  const path = `${tmpdir()}/store-${crypto.randomUUID()}`;
+  await store.download("b/2", path);
+  await store.upload("d", path);
+  expect((await store.get("d")).length).toBe(3);
+  await rm(path);
 });
 
 test("s3 requests are signed and addressed by bucket path", async () => {

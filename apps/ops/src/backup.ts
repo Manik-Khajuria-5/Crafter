@@ -16,7 +16,7 @@ export const dumpKeyAt = (date: Date) => `${BACKUP_PREFIX}${date.toISOString().r
 
 async function dump(url: string, path: string): Promise<TableCounts> {
   await using sql = new SQL({ url, max: 1 });
-  return sql.begin("isolation level repeatable read, read only", async (tx) => {
+  return await sql.begin("isolation level repeatable read, read only", async (tx) => {
     const [row] = await tx`select pg_export_snapshot() as id`;
     const tables = await countTables(tx);
     await runPg(["pg_dump", "--format=custom", "--no-owner", "--no-privileges", `--snapshot=${row.id}`, `--file=${path}`], url);

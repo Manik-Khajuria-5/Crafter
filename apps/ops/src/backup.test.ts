@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { MemoryObjectStore } from "@crafter/storage";
 import { dumpKeyAt, listBackups, manifestKey, pruneBackups } from "./backup";
+import { pgEnv } from "./postgres";
 
 const day = (value: number) => new Date(Date.UTC(2026, 9, value, 2));
 
@@ -26,4 +27,15 @@ test("removes old backups but always keeps the newest", async () => {
   expect(await pruneBackups(objects, 7, day(21))).toEqual([dumpKeyAt(day(2)), dumpKeyAt(day(1))]);
   expect(objects.objects.size).toBe(2);
   expect(await pruneBackups(objects, 7, day(31))).toEqual([]);
+});
+
+test("passes the connection to postgres tools without putting it on the command line", () => {
+  expect(pgEnv("postgres://ada:p%40ss@db.example:6543/app?sslmode=require")).toEqual({
+    PGHOST: "db.example",
+    PGPORT: "6543",
+    PGUSER: "ada",
+    PGPASSWORD: "p@ss",
+    PGDATABASE: "app",
+    PGSSLMODE: "require",
+  });
 });

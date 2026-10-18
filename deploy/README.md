@@ -30,6 +30,10 @@ Keep backups in their own bucket, with keys that only `crafter-backup` holds. A 
 
 Every night at 02:15 UTC the `backup` job writes a full `pg_dump` and a list of row counts to the backup bucket. It removes backups older than 30 days but never the newest one.
 
+At 04:45 UTC the `verify-backup` job restores the newest backup into an empty database and compares every row count. It fails when they differ or when the backup is more than 30 hours old. Set an alert on failed jobs in the `crafter` namespace, because a failed check is only visible there.
+
+To restore by hand, download a `.dump` file and run `pg_restore --no-owner --no-privileges --dbname <empty database> <file>`.
+
 ## Web app
 
 Create a Vercel project with `apps/web` as its root directory. Set `VITE_API_URL`, `VITE_SITE_URL` and `VITE_CONTACT_EMAIL`.

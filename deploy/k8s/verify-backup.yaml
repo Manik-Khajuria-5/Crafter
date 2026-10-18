@@ -1,0 +1,67 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: verify-backup
+spec:
+  schedule: "45 4 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: { app: verify-backup }
+        spec:
+          restartPolicy: Never
+          serviceAccountName: crafter
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            fsGroup: 999
+            seccompProfile: { type: RuntimeDefault }
+          initContainers:
+            - name: scratch
+              image: postgres:17-bookworm
+              restartPolicy: Always
+              args: [-c, listen_addresses=127.0.0.1, -c, fsync=off, -c, max_wal_size=4GB]
+              env:
+                - { name: POSTGRES_HOST_AUTH_METHOD, value: trust }
+                - { name: PGDATA, value: /scratch/data }
+              resources:
+                requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 10Gi }
+                limits: { memory: 1Gi, ephemeral-storage: 10Gi }
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: scratch, mountPath: /scratch }
+                - { name: socket, mountPath: /var/run/postgresql }
+                - { name: scratch-tmp, mountPath: /tmp }
+          containers:
+            - name: verify
+              image: ${IMAGE_PREFIX}-ops:${IMAGE_TAG}
+              command: [bun, apps/ops/src/verify-job.ts]
+              envFrom:
+                - configMapRef: { name: backup-config }
+              env:
+                - name: SCRATCH_DATABASE_URL
+                  value: postgres://postgres:scratch@127.0.0.1:5432/postgres
+                - name: S3_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: backup-secrets, key: S3_ACCESS_KEY_ID } }
+                - name: S3_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: backup-secrets, key: S3_SECRET_ACCESS_KEY } }
+              resources:
+                requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 5Gi }
+                limits: { memory: 1Gi, ephemeral-storage: 5Gi }
+              securityContext: *locked
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - { name: tmp, emptyDir: {} }
+            - { name: scratch, emptyDir: {} }
+            - { name: socket, emptyDir: {} }
+            - { name: scratch-tmp, emptyDir: {} }

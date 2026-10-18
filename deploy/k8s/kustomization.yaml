@@ -13,3 +13,4 @@ resources:
   - config.yaml
   - secrets.yaml
   - backup.yaml
+  - verify-backup.yaml
