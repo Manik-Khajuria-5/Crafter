@@ -42,7 +42,7 @@ Published user apps go to the Vercel team behind `VERCEL_TOKEN`. Turn off Deploy
 
 ## Releasing
 
-Push a tag such as `v1.0.0`. The `release` workflow builds the images, deploys them to `staging`, and then deploys the same images to `production`.
+Push a tag such as `v1.0.0`. The `release` workflow builds the images, deploys them to `staging`, runs the browser tests there, and then deploys the same images to `production`.
 
 Create both environments in the GitHub repository settings. Add a required reviewer to `production`, so that a person approves each release. Each environment needs these variables:
 
@@ -54,6 +54,8 @@ Create both environments in the GitHub repository settings. Add a required revie
 | `GCP_PROJECT`, `GKE_CLUSTER`, `GKE_LOCATION`, `STATIC_IP_NAME` | names from the cluster setup |
 | `SECRETS_SERVICE_ACCOUNT` | the account that reads the secrets |
 | `GCP_IDENTITY_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` | [workload identity federation](https://github.com/google-github-actions/auth) for GitHub |
+
+The browser tests sign in with the `STAGING_EMAIL` and `STAGING_PASSWORD` secrets of the `staging` environment. Create that account once and invite it. One test builds a small app, so each release uses a few model calls and one sandbox.
 
 Migrations run before the new version starts, while the old one still serves requests. Write them so that both versions can use the schema. If a rollout fails, the workflow goes back to the previous version, but it does not undo migrations.
 

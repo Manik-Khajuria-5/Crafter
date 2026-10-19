@@ -22,8 +22,13 @@ jobs:
       environment: staging
       tag: ${{ github.ref_name }}
 
-  production:
+  staging-tests:
     needs: staging
+    uses: ./.github/workflows/staging-tests.yml
+    secrets: inherit
+
+  production:
+    needs: staging-tests
     uses: ./.github/workflows/deploy-to.yml
     with:
       environment: production

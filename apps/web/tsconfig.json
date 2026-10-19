@@ -14,7 +14,9 @@
   "include": [
     "src",
     "e2e",
+    "e2e-staging",
     "vite.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.staging.config.ts"
   ]
 }

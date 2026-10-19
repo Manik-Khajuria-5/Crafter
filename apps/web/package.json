@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "lint": "eslint src e2e",
+    "lint": "eslint src e2e e2e-staging",
     "typecheck": "tsc -p .",
     "test": "bun test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:staging": "playwright test --config playwright.staging.config.ts"
   },
   "dependencies": {
     "@crafter/shared": "workspace:*",

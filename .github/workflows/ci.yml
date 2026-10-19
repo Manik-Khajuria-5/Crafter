@@ -30,3 +30,14 @@ jobs:
       - run: bun run typecheck
       - run: bun run test:scripts
       - run: bun run test
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: bun run test:e2e
+        working-directory: apps/web
