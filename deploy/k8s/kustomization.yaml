@@ -5,12 +5,10 @@ labels:
   - pairs:
       app.kubernetes.io/part-of: crafter
 resources:
-  - namespace.yaml
+  - setup
   - api.yaml
   - worker.yaml
   - ingress.yaml
   - scaling.yaml
-  - config.yaml
-  - secrets.yaml
   - backup.yaml
   - verify-backup.yaml

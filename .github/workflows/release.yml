@@ -1,0 +1,30 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  images:
+    uses: ./.github/workflows/images.yml
+    with:
+      tag: ${{ github.ref_name }}
+
+  staging:
+    needs: images
+    uses: ./.github/workflows/deploy-to.yml
+    with:
+      environment: staging
+      tag: ${{ github.ref_name }}
+
+  production:
+    needs: staging
+    uses: ./.github/workflows/deploy-to.yml
+    with:
+      environment: production
+      tag: ${{ github.ref_name }}

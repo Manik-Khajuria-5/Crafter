@@ -40,11 +40,25 @@ Create a Vercel project with `apps/web` as its root directory. Set `VITE_API_URL
 
 Published user apps go to the Vercel team behind `VERCEL_TOKEN`. Turn off Deployment Protection there, or visitors will be asked to log in.
 
+## Releasing
+
+Push a tag such as `v1.0.0`. The `release` workflow builds the images, deploys them to `staging`, and then deploys the same images to `production`.
+
+Create both environments in the GitHub repository settings. Add a required reviewer to `production`, so that a person approves each release. Each environment needs these variables:
+
+| Variable | Example |
+| --- | --- |
+| `API_HOST`, `WEB_ORIGIN` | `api.example.com`, `https://app.example.com` |
+| `ACCESS_MODE`, `PUBLISH_DOMAIN` | `invite`, `vercel.app` (these are the defaults) |
+| `S3_ENDPOINT`, `S3_BUCKET`, `BACKUP_BUCKET` | `https://<account>.r2.cloudflarestorage.com`, `crafter-snapshots`, `crafter-backups` |
+| `GCP_PROJECT`, `GKE_CLUSTER`, `GKE_LOCATION`, `STATIC_IP_NAME` | names from the cluster setup |
+| `SECRETS_SERVICE_ACCOUNT` | the account that reads the secrets |
+| `GCP_IDENTITY_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` | [workload identity federation](https://github.com/google-github-actions/auth) for GitHub |
+
+Migrations run before the new version starts, while the old one still serves requests. Write them so that both versions can use the schema. If a rollout fails, the workflow goes back to the previous version, but it does not undo migrations.
+
+The namespace is the same in each environment, so give staging its own cluster.
+
 ## By hand
 
-`deploy/render.sh` prints the manifests with the variables filled in from the environment, and stops if one is missing.
-
-```sh
-deploy/render.sh deploy/k8s | kubectl apply -f -
-deploy/render.sh deploy/k8s/migrate | kubectl apply -f -
-```
+Set the variables above together with `IMAGE_PREFIX` and `IMAGE_TAG`, then run `deploy/apply.sh`. `deploy/render.sh` only prints the manifests, and stops if a variable is missing.

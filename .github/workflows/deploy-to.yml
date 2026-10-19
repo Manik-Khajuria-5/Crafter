@@ -1,0 +1,57 @@
+name: deploy to
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE_TAG: ${{ inputs.tag }}
+      API_HOST: ${{ vars.API_HOST }}
+      WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+      ACCESS_MODE: ${{ vars.ACCESS_MODE || 'invite' }}
+      PUBLISH_DOMAIN: ${{ vars.PUBLISH_DOMAIN || 'vercel.app' }}
+      S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+      STATIC_IP_NAME: ${{ vars.STATIC_IP_NAME }}
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GKE_CLUSTER: ${{ vars.GKE_CLUSTER }}
+      GKE_LOCATION: ${{ vars.GKE_LOCATION }}
+      SECRETS_SERVICE_ACCOUNT: ${{ vars.SECRETS_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/get-gke-credentials@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GKE_LOCATION }}
+      - name: Apply the manifests
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: IMAGE_PREFIX="ghcr.io/${REPOSITORY,,}" deploy/apply.sh
+      - name: Check the live version
+        run: |
+          for _ in $(seq 30); do
+            curl -fsS "https://$API_HOST/health" | grep -qF "\"version\":\"$IMAGE_TAG\"" && exit 0
+            sleep 10
+          done
+          echo "$API_HOST does not serve $IMAGE_TAG" >&2
+          exit 1
