@@ -68,7 +68,7 @@ logger.info({ port: env.PORT }, "api listening");
 
 const shutdown = async () => {
   await ops.stop();
-  await app.stop();
+  await app.stop(true);
   await runQueue.close();
   await publishQueue.close();
   redis.disconnect();

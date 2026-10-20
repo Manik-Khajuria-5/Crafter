@@ -14,6 +14,33 @@ class FakeSubscriber extends EventEmitter {
   }
 }
 
+test("a second viewer waits until the shared subscription is active", async () => {
+  const subscriber = new FakeSubscriber();
+  const active = Promise.withResolvers<void>();
+  subscriber.subscribe = () => active.promise;
+  const bus = new RedisEventBus(subscriber as unknown as Redis, subscriber as unknown as Redis);
+  const joined: string[] = [];
+  const both = ["first", "second"].map((name) => bus.subscribe("r1", () => undefined).then(() => joined.push(name)));
+  await Bun.sleep(1);
+  expect(joined).toEqual([]);
+  active.resolve();
+  await Promise.all(both);
+  expect(joined).toEqual(["first", "second"]);
+});
+
+test("asks viewers to catch up after redis reconnects", async () => {
+  const subscriber = Object.assign(new FakeSubscriber(), { ping: async () => "PONG" });
+  const bus = new RedisEventBus(subscriber as unknown as Redis, subscriber as unknown as Redis);
+  let resyncs = 0;
+  const stop = await bus.subscribe("r1", () => undefined, () => (resyncs += 1));
+  subscriber.emit("ready");
+  await Bun.sleep(1);
+  await stop();
+  subscriber.emit("ready");
+  await Bun.sleep(1);
+  expect(resyncs).toBe(1);
+});
+
 test("RedisEventBus shares one redis subscription per run and drops bad payloads", async () => {
   const subscriber = new FakeSubscriber();
   const sent: string[] = [];

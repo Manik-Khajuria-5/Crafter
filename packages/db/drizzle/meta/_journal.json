@@ -99,6 +99,13 @@
       "when": 1797063109764,
       "tag": "0013_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797067374567,
+      "tag": "0014_deleted_projects",
+      "breakpoints": true
     }
   ]
 }

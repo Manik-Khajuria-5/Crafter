@@ -2,10 +2,11 @@ import { parseLiveMessage, runEventsChannel, type LiveMessage } from "@crafter/s
 import type { Redis } from "ioredis";
 
 export type LiveListener = (message: LiveMessage) => void;
+export type Resync = () => void;
 export type Unsubscribe = () => Promise<void>;
 
 export interface EventBus {
-  subscribe(runId: string, listener: LiveListener): Promise<Unsubscribe>;
+  subscribe(runId: string, listener: LiveListener, resync?: Resync): Promise<Unsubscribe>;
   publish(message: LiveMessage): Promise<void>;
 }
 
@@ -40,6 +41,8 @@ class Listeners {
 
 export class RedisEventBus implements EventBus {
   private readonly listeners = new Listeners();
+  private readonly joining = new Map<string, Promise<unknown>>();
+  private readonly resyncs = new Set<Resync>();
 
   constructor(
     private readonly subscriber: Redis,
@@ -49,16 +52,26 @@ export class RedisEventBus implements EventBus {
       const message = parseLiveMessage(raw);
       if (message) this.listeners.emit(channel, message);
     });
+    subscriber.on("ready", () => void this.resyncAll());
   }
 
   get listenerCount(): number {
     return this.listeners.size;
   }
 
-  async subscribe(runId: string, listener: LiveListener): Promise<Unsubscribe> {
+  private async resyncAll(): Promise<void> {
+    if (this.resyncs.size === 0) return;
+    await this.subscriber.ping().catch(() => undefined);
+    for (const resync of this.resyncs) resync();
+  }
+
+  async subscribe(runId: string, listener: LiveListener, resync?: Resync): Promise<Unsubscribe> {
     const channel = runEventsChannel(runId);
-    if (this.listeners.add(channel, listener)) await this.subscriber.subscribe(channel);
+    if (this.listeners.add(channel, listener)) this.joining.set(channel, this.subscriber.subscribe(channel));
+    await this.joining.get(channel);
+    if (resync) this.resyncs.add(resync);
     return async () => {
+      if (resync) this.resyncs.delete(resync);
       if (this.listeners.remove(channel, listener)) await this.subscriber.unsubscribe(channel);
     };
   }

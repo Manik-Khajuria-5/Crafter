@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { usePageTitle } from "@/app/page-title";
 import { authClient } from "@/lib/auth";
 import { AuthCard, Field } from "./auth-card";
+import { safeNext } from "./safe-next";
 
 export function SignInPage() {
   usePageTitle("Sign in");
@@ -17,7 +18,7 @@ export function SignInPage() {
     const { error } = await authClient.signIn.email({ email: String(form.get("email")), password: String(form.get("password")) });
     setPending(false);
     if (error) return setError(error.message ?? "could not sign in");
-    navigate(params.get("next") ?? "/projects", { replace: true });
+    navigate(safeNext(params.get("next")), { replace: true });
   };
 
   return (

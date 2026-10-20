@@ -67,6 +67,16 @@ describe("GET /runs/:id/events", () => {
     expect((await reading).map((entry) => entry.id)).toEqual([1, 2, 3]);
   });
 
+  test("fetches events that were stored but never announced", async () => {
+    await store(1, started);
+    const reading = readMessages(await open(), 3);
+    await Bun.sleep(10);
+    await store(2, call);
+    await store(3, done);
+    harness.bus.publish(envelope(3, runId, done));
+    expect((await reading).map((entry) => entry.id)).toEqual([1, 2, 3]);
+  });
+
   test("is private to the owner", async () => {
     const response = await harness.app.handle(new Request(`http://api.test/runs/${runId}/events`, { headers: { authorization: "Bearer bob" } }));
     expect(response.status).toBe(404);

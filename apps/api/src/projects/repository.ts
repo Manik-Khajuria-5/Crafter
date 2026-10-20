@@ -1,4 +1,4 @@
-import { projects, type Database, type Project } from "@crafter/db";
+import { deletedProjects, projects, type Database, type Project } from "@crafter/db";
 import { and, desc, eq } from "drizzle-orm";
 
 export type ProjectInput = { name: string; description?: string | undefined };
@@ -37,8 +37,11 @@ export function createProjectRepository(db: Database) {
     },
 
     async remove(ownerId: string, id: string): Promise<boolean> {
-      const deleted = await db.delete(projects).where(owned(ownerId, id)).returning({ id: projects.id });
-      return deleted.length > 0;
+      return db.transaction(async (tx) => {
+        const [deleted] = await tx.delete(projects).where(owned(ownerId, id)).returning({ projectId: projects.id, sandboxId: projects.sandboxId });
+        if (deleted) await tx.insert(deletedProjects).values(deleted);
+        return deleted !== undefined;
+      });
     },
   };
 }

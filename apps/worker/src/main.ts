@@ -13,6 +13,7 @@ import { createOwnerModels } from "./models";
 import { processRun } from "./process-run";
 import { createPublishWorker } from "./publish";
 import { createSnapshotWorker, snapshotRounds } from "./snapshots";
+import { purgeDeleted } from "./purge";
 import { pruneSnapshots } from "./retention";
 import { createRestorer } from "./restore";
 import { createProjectStore, e2bSandboxes } from "./stores";
@@ -70,6 +71,7 @@ const stopMaintenance = await startMaintenance({
   logger,
   tasks: {
     "sweep-sandboxes": { everyMs: 5 * 60_000, run: () => sweepSandboxes({ db: database.db, lock, sandboxes, objects, snapshots, logger, idleMs }) },
+    "purge-deleted": { everyMs: 10 * 60_000, run: () => purgeDeleted({ db: database.db, sandboxes, objects, logger }) },
     "prune-snapshots": { everyMs: 60 * 60_000, run: () => pruneSnapshots({ snapshots, objects, logger, keep: env.SNAPSHOTS_KEPT }) },
   },
 });

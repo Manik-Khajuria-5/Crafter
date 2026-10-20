@@ -32,6 +32,17 @@ function closeQuietly(controller: ReadableStreamDefaultController<Uint8Array>): 
   }
 }
 
+const encoder = new TextEncoder();
+const encoded = new WeakMap<LiveMessage, Uint8Array>();
+
+function encodeOnce(message: LiveMessage): Uint8Array {
+  const known = encoded.get(message);
+  if (known) return known;
+  const bytes = encoder.encode(formatSse(message));
+  encoded.set(message, bytes);
+  return bytes;
+}
+
 export function formatSse(message: LiveMessage): string {
   const data = `data: ${JSON.stringify(message)}\n\n`;
   return isEphemeral(message) ? data : `id: ${message.id}\n${data}`;
@@ -43,7 +54,6 @@ export function parseLastEventId(header: string | null | undefined, query: strin
 }
 
 export function runEventStream(options: SseOptions): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder();
   let unsubscribe: (() => Promise<void>) | undefined;
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   let closed = false;
@@ -71,14 +81,28 @@ export function runEventStream(options: SseOptions): ReadableStream<Uint8Array> 
           if (message.id <= lastSent) return;
           lastSent = message.id;
         }
-        controller.enqueue(encoder.encode(formatSse(message)));
+        controller.enqueue(encodeOnce(message));
         if (endsRun(message.event)) void finish();
       };
 
-      unsubscribe = await options.bus.subscribe(options.runId, (message) => (live ? deliver(message) : buffered.push(message)));
-      for (const envelope of await options.events.after(options.runId, lastSent)) deliver(envelope);
-      for (const message of buffered.splice(0)) deliver(message);
-      live = true;
+      const catchUp = async () => {
+        live = false;
+        for (const envelope of await options.events.after(options.runId, lastSent)) deliver(envelope);
+        for (const message of buffered.splice(0)) deliver(message);
+        live = true;
+      };
+      const resync = () => {
+        if (live && !closed) void catchUp().catch(finish);
+      };
+      const receive = (message: LiveMessage) => {
+        const missed = !isEphemeral(message) && message.id > lastSent + 1;
+        if (live && !missed) return deliver(message);
+        buffered.push(message);
+        resync();
+      };
+
+      unsubscribe = await options.bus.subscribe(options.runId, receive, resync);
+      await catchUp();
       if (options.runFinished) return finish();
       heartbeat = setInterval(() => {
         if (!closed) controller.enqueue(encoder.encode(": keepalive\n\n"));
