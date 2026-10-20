@@ -48,6 +48,20 @@
         "@crafter/config": "workspace:*",
       },
     },
+    "apps/load": {
+      "name": "@crafter/load",
+      "version": "0.0.0",
+      "dependencies": {
+        "@crafter/db": "workspace:*",
+        "@crafter/queue": "workspace:*",
+        "@crafter/shared": "workspace:*",
+        "drizzle-orm": "^0.44.0",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@crafter/config": "workspace:*",
+      },
+    },
     "apps/ops": {
       "name": "@crafter/ops",
       "version": "0.0.0",
@@ -334,6 +348,8 @@
     "@crafter/db": ["@crafter/db@workspace:packages/db"],
 
     "@crafter/deploy": ["@crafter/deploy@workspace:packages/deploy"],
+
+    "@crafter/load": ["@crafter/load@workspace:apps/load"],
 
     "@crafter/observability": ["@crafter/observability@workspace:packages/observability"],
 
