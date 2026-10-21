@@ -24,7 +24,7 @@ cp .env.example .env
 bun run infra:up
 ```
 
-Fill in `ANTHROPIC_API_KEY`, `E2B_API_KEY` and `BETTER_AUTH_SECRET` in `.env`. Delete the optional lines you leave empty. Then create the tables and build the sandbox template, once:
+Fill in `ANTHROPIC_API_KEY`, `E2B_API_KEY` and `BETTER_AUTH_SECRET` in `.env`. The rest can stay as it is. Then create the tables and build the sandbox template, once:
 
 ```sh
 bun --env-file=.env packages/db/src/migrate.ts
