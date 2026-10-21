@@ -9,7 +9,7 @@ const STEPS = [
 const PARTS = [
   { name: "Browser", does: "Shows every event of the run as it happens, and picks up where it left off after a lost connection." },
   { name: "API", does: "Checks who you are, queues the run and streams its events. It never runs generated code." },
-  { name: "Worker", does: "Runs the agents. If it restarts in the middle of a build, the job goes back to the queue." },
+  { name: "Worker", does: "Runs the agents. If it crashes in the middle of a build, the run is picked up again from the last saved step." },
   { name: "Sandbox", does: "A separate cloud machine for each project. All generated code lives and runs there." },
 ];
 
