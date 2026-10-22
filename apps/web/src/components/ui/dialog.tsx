@@ -19,7 +19,7 @@ export function Dialog({ open, label, onClose, className, children }: DialogProp
       aria-label={label}
       onClose={onClose}
       className={cn(
-        "m-auto w-full max-w-lg rounded-lg border border-border bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50",
+        "z-50 m-auto w-full max-w-lg rounded-xl border border-border bg-card p-6 text-foreground shadow-float backdrop:bg-black/50 backdrop:backdrop-blur-xs",
         className,
       )}
     >
