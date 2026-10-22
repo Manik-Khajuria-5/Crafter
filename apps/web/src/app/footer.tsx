@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Logo } from "./logo";
 
 const LINKS = [
   { to: "/docs", label: "Docs" },
@@ -8,14 +9,17 @@ const LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-border px-4 py-5">
-      <nav aria-label="Footer" className="flex justify-center gap-6 text-sm text-muted-foreground">
-        {LINKS.map(({ to, label }) => (
-          <Link key={to} to={to} className="hover:text-foreground">
-            {label}
-          </Link>
-        ))}
-      </nav>
+    <footer className="border-t border-border">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm">
+        <Logo />
+        <nav aria-label="Footer" className="flex gap-6 text-muted-foreground">
+          {LINKS.map(({ to, label }) => (
+            <Link key={to} to={to} className="transition-colors hover:text-foreground">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
     </footer>
   );
 }
