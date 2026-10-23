@@ -1,6 +1,8 @@
+import { ArrowUp } from "lucide-react";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { isMac } from "@/lib/shortcuts";
 
 type PromptBoxProps = {
   initial?: string;
@@ -24,7 +26,7 @@ export function PromptBox({ initial = "", autoFocus = false, pending, placeholde
   };
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2 rounded-lg border border-border p-2 shadow-sm">
+    <form onSubmit={submit} className="flex w-full flex-col gap-2 rounded-2xl border border-border bg-card p-3 text-left shadow-float transition focus-within:border-ring">
       <Textarea
         aria-label="Prompt"
         autoFocus={autoFocus}
@@ -32,12 +34,16 @@ export function PromptBox({ initial = "", autoFocus = false, pending, placeholde
         onChange={(event) => setPrompt(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
-        rows={4}
-        className="border-0 focus-visible:ring-0"
+        rows={3}
+        className="border-0 px-2 text-base focus-visible:ring-0"
       />
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={!ready}>
+      <div className="flex items-center justify-between pl-2">
+        <span className="text-xs text-muted-foreground">
+          <span className="max-sm:hidden">{isMac() ? "⌘" : "Ctrl+"}Enter to build</span>
+        </span>
+        <Button type="submit" variant="brand" disabled={!ready}>
           {pending ? "Starting…" : submitLabel}
+          <ArrowUp aria-hidden />
         </Button>
       </div>
     </form>

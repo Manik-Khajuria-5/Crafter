@@ -15,8 +15,8 @@ export function HabitApp({ styled, list, streaks }: HabitAppProps) {
     setHabits((current) => current.map((habit) => (habit.name === name ? { ...habit, done: !habit.done, streak: habit.streak + (habit.done ? -1 : 1) } : habit)));
 
   return (
-    <div className={cn("flex h-full flex-col gap-4 p-5 text-left transition-colors duration-500", styled ? "bg-emerald-50 text-emerald-950" : "bg-white text-neutral-900")}>
-      <p className={cn("text-xl font-semibold", !list && "opacity-40")}>Today</p>
+    <div className={cn("flex h-full flex-col gap-5 p-6 text-left sm:p-10 transition-colors duration-500", styled ? "bg-emerald-50 text-emerald-950" : "bg-white text-neutral-900")}>
+      <p className={cn("text-3xl font-semibold tracking-tight", !list && "opacity-40")}>Today</p>
       <ul className="flex flex-col gap-2">
         {habits.map(({ name, streak, done }) =>
           list ? (
@@ -25,7 +25,7 @@ export function HabitApp({ styled, list, streaks }: HabitAppProps) {
                 type="button"
                 aria-pressed={done}
                 onClick={() => toggle(name)}
-                className="flex w-full items-center gap-3 rounded-lg bg-white p-3 text-left text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+                className="flex w-full items-center gap-3 rounded-xl bg-white p-4 text-left text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
               >
                 <span aria-hidden className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-emerald-700 text-xs", done && "bg-emerald-700 text-white")}>
                   {done ? "✓" : ""}
@@ -35,7 +35,7 @@ export function HabitApp({ styled, list, streaks }: HabitAppProps) {
               </button>
             </li>
           ) : (
-            <li key={name} aria-hidden className="h-11 rounded-lg bg-black/5" />
+            <li key={name} aria-hidden className="h-13 rounded-xl bg-black/5" />
           ),
         )}
       </ul>
