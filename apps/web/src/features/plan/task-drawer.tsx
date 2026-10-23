@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ChatTranscript } from "@/features/chat/chat-transcript";
@@ -37,11 +38,11 @@ export function TaskDrawer({ feed, items, task, onClose }: TaskDrawerProps) {
   }, [onClose]);
 
   return (
-    <aside aria-label={`Log of ${title}`} className="absolute inset-y-0 right-0 z-10 flex w-full max-w-md flex-col border-l border-border bg-background shadow-lg">
+    <aside aria-label={`Log of ${title}`} className="absolute inset-y-0 right-0 z-10 flex w-full max-w-md flex-col border-l border-border rounded-r-xl bg-card shadow-float">
       <div className="flex items-center justify-between gap-2 border-b border-border py-2 pr-2 pl-4">
         <h2 className="truncate text-sm font-semibold">{title}</h2>
-        <Button variant="ghost" size="sm" aria-label="Close log" onClick={onClose}>
-          ✕
+        <Button variant="ghost" size="icon" aria-label="Close log" onClick={onClose}>
+          <X aria-hidden />
         </Button>
       </div>
       {item ? <Facts item={item} items={items} /> : null}

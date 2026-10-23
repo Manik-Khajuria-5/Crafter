@@ -57,7 +57,7 @@ export default function PlanGraph({ items, onSelect }: { items: PlanItem[]; onSe
       fitView
       fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
     >
-      <Background />
+      <Background color="var(--border)" bgColor="var(--card)" />
     </ReactFlow>
   );
 }

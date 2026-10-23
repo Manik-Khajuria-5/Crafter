@@ -11,20 +11,20 @@ const LABELS: Record<RunStatus, string> = {
   STOPPED: "Stopped",
 };
 
-const WAITING = "bg-amber-500/15 text-amber-700 dark:text-amber-400";
+const WAITING = "bg-amber-500/15 text-amber-800 dark:text-amber-400";
 
 const TONES: Partial<Record<RunStatus, string>> = {
-  IN_PROGRESS: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  IN_PROGRESS: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
   CLARIFICATION_NEEDED: WAITING,
   AWAITING_DESIGN_SELECTION: WAITING,
   AWAITING_UI_PREFERENCE: WAITING,
-  COMPLETED: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  COMPLETED: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   FAILED: "bg-destructive/15 text-destructive",
 };
 
 export function StatusBadge({ status }: { status: RunStatus }) {
   return (
-    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", TONES[status] ?? "bg-muted text-muted-foreground")}>
+    <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", TONES[status] ?? "bg-muted text-muted-foreground")}>
       {LABELS[status]}
     </span>
   );

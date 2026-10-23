@@ -4,13 +4,13 @@ import { ROLE_LABELS, STATUS_LABELS, type PlanItem } from "./plan";
 
 const DOTS: Record<TodoStatus, string> = {
   PENDING: "bg-muted-foreground/40",
-  RUNNING: "bg-blue-500 animate-pulse motion-reduce:animate-none",
+  RUNNING: "bg-brand animate-pulse motion-reduce:animate-none",
   DONE: "bg-emerald-500",
   FAILED: "bg-destructive",
   SKIPPED: "bg-amber-500",
 };
 
-const BORDERS: Partial<Record<TodoStatus, string>> = { RUNNING: "border-blue-500", FAILED: "border-destructive" };
+const BORDERS: Partial<Record<TodoStatus, string>> = { RUNNING: "border-brand ring-3 ring-brand/15", FAILED: "border-destructive" };
 
 export function TodoNode({ item, onOpen }: { item: PlanItem; onOpen: () => void }) {
   return (
@@ -19,7 +19,7 @@ export function TodoNode({ item, onOpen }: { item: PlanItem; onOpen: () => void 
       title="Open the log"
       onClick={onOpen}
       className={cn(
-        "nopan flex h-full w-full cursor-pointer flex-col justify-between rounded-md border border-border bg-background px-3 py-2 text-left text-foreground shadow-sm hover:bg-muted",
+        "nopan flex h-full w-full cursor-pointer flex-col justify-between rounded-lg border border-border bg-card px-3.5 py-2.5 text-left text-foreground shadow-sm hover:bg-muted",
         BORDERS[item.status],
       )}
     >

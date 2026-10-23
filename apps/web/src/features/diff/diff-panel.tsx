@@ -22,10 +22,10 @@ function roundsOf(feed: RunFeed): { round: number; sha: string }[] {
 function FileBlock({ file }: { file: FileDiff }) {
   return (
     <details open className="border-b border-border">
-      <summary className="flex cursor-pointer items-center gap-2 bg-background px-3 py-1.5 font-mono text-xs">
+      <summary className="flex cursor-pointer items-center gap-2 bg-card px-3 py-2 font-mono text-xs">
         <span className="truncate">{file.path}</span>
-        <span className="text-emerald-600">+{file.additions}</span>
-        <span className="text-red-600">-{file.deletions}</span>
+        <span className="text-emerald-700 dark:text-emerald-400">+{file.additions}</span>
+        <span className="text-red-700 dark:text-red-400">-{file.deletions}</span>
         {file.change !== "modified" ? <span className="text-muted-foreground">{file.change}</span> : null}
       </summary>
       <pre className="overflow-x-auto font-mono text-xs">
@@ -51,9 +51,9 @@ export function DiffPanel({ projectId, feed }: { projectId: string; feed: RunFee
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3 text-xs">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 text-xs">
         <label htmlFor="diff-round">Changes in</label>
-        <select id="diff-round" value={commit} onChange={(event) => setCommit(event.target.value)} className="rounded border border-border bg-background px-1 py-0.5">
+        <select id="diff-round" value={commit} onChange={(event) => setCommit(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1">
           <option value="">Uncommitted work</option>
           {rounds.map(({ round, sha }) => (
             <option key={sha} value={sha}>

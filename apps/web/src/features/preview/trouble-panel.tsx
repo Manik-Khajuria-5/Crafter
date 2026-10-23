@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { usePreviewStatus, useRestartPreview } from "./queries";
@@ -23,8 +24,8 @@ export function TroublePanel({ projectId, buildErrors, busy, onRestarted, onClos
           <Button size="sm" onClick={() => restart.mutate()} disabled={restart.isPending || busy} title={busy ? "Wait for the build to finish" : undefined}>
             {restart.isPending ? "Restarting…" : "Restart preview"}
           </Button>
-          <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close trouble panel">
-            ✕
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close trouble panel">
+            <X aria-hidden />
           </Button>
         </div>
       </div>

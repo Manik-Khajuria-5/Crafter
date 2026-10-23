@@ -11,7 +11,7 @@ export function ResizablePanelGroup({ className, ...props }: ComponentProps<type
 export function ResizableHandle({ className, ...props }: ComponentProps<typeof PanelResizeHandle>) {
   return (
     <PanelResizeHandle
-      className={cn("relative w-px bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 focus-visible:bg-ring data-[resize-handle-state=drag]:bg-ring", className)}
+      className={cn("relative w-2 outline-none after:absolute after:inset-y-0 after:left-1/2 after:my-auto after:h-10 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-border focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-ring", className)}
       {...props}
     />
   );

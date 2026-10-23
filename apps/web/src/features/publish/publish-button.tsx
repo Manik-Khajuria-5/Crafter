@@ -1,3 +1,4 @@
+import { Rocket } from "lucide-react";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,8 @@ export function PublishButton({ projectId, building, ready }: { projectId: strin
 
   return (
     <>
-      <Button size="sm" className="ml-auto" disabled={!ready} onClick={() => setOpen(true)}>
+      <Button variant="brand" size="sm" className="ml-auto" disabled={!ready} onClick={() => setOpen(true)}>
+        <Rocket aria-hidden />
         {pending ? "Publishing…" : data?.publication?.url ? "Published" : "Publish"}
       </Button>
       <Dialog open={open} label="Publish your app" onClose={() => setOpen(false)}>

@@ -6,8 +6,8 @@ export function StatusLine({ feed }: { feed: RunFeed }) {
   if (!text) return null;
   const busy = feed.status === "IN_PROGRESS";
   return (
-    <div role="status" className="flex items-center gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-      {busy ? <span className="size-2 animate-pulse rounded-full bg-blue-500" /> : null}
+    <div role="status" className="flex items-center gap-2 px-5 py-2 text-xs text-muted-foreground">
+      {busy ? <span className="size-2 animate-pulse rounded-full bg-brand" /> : null}
       <span className="truncate">{text}</span>
     </div>
   );
