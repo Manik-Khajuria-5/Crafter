@@ -1,3 +1,4 @@
+import { Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { usePageTitle } from "@/app/page-title";
@@ -7,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { filterProjects } from "@/features/projects/filter";
 import { ProjectCard } from "@/features/projects/project-card";
 import { useProjects } from "@/features/projects/queries";
+import { cn } from "@/lib/cn";
 
 export function ProjectsPage() {
   usePageTitle("Projects");
@@ -17,10 +19,11 @@ export function ProjectsPage() {
   const hasProjects = projects !== undefined && projects.length > 0;
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
+    <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Your projects</h1>
-        <Link to="/" className={buttonVariants({ size: "sm" })}>
+        <h1 className="text-3xl font-semibold tracking-tight">Your projects</h1>
+        <Link to="/" className={buttonVariants({ variant: "brand" })}>
+          <Plus aria-hidden />
           New project
         </Link>
       </div>
@@ -28,7 +31,8 @@ export function ProjectsPage() {
         <div className="flex gap-2">
           <Input type="search" aria-label="Search projects" placeholder="Search projects…" value={query} onChange={(event) => setQuery(event.target.value)} />
           <Button variant="outline" aria-pressed={starredOnly} className="aria-pressed:bg-muted" onClick={() => setStarredOnly((on) => !on)}>
-            {starredOnly ? "★" : "☆"} Starred
+            <Star aria-hidden className={cn(starredOnly && "fill-current text-brand")} />
+            Starred
           </Button>
         </div>
       ) : null}
@@ -39,14 +43,14 @@ export function ProjectsPage() {
           title="No projects yet"
           description="Describe the app you want and Crafter will build the first version."
           action={
-            <Link to="/" className={buttonVariants({ size: "sm" })}>
+            <Link to="/" className={buttonVariants({ variant: "brand" })}>
               Start building
             </Link>
           }
         />
       ) : null}
       {hasProjects && shown.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No project matches your search.</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((project) => (
           <ProjectCard key={project.id} project={project} />
         ))}

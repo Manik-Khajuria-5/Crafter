@@ -23,8 +23,9 @@ export function AuthCard({ title, description, submitLabel, pending, error, onSu
   };
 
   return (
-    <section className="flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm">
+    <section className="relative isolate flex flex-1 items-center justify-center px-4 py-12">
+      <div aria-hidden className="sky absolute inset-0 -z-10" />
+      <Card className="rise w-full max-w-sm rounded-2xl shadow-float">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
@@ -33,7 +34,7 @@ export function AuthCard({ title, description, submitLabel, pending, error, onSu
           <Button variant="outline" onClick={() => void googleSignIn()} disabled={pending}>
             Continue with Google
           </Button>
-          <div className="text-center text-xs uppercase text-muted-foreground">or</div>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
           <form onSubmit={submit} className="flex flex-col gap-4">
             {children}
             {error ? (
@@ -41,7 +42,7 @@ export function AuthCard({ title, description, submitLabel, pending, error, onSu
                 {error}
               </p>
             ) : null}
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" variant="brand" disabled={pending}>
               {pending ? "Please wait…" : submitLabel}
             </Button>
           </form>

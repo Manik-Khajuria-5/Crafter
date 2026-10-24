@@ -11,7 +11,7 @@ export function ModelPicker({ models, value }: { models: ModelOption[]; value: C
       {models.map((model) => (
         <label
           key={model.id}
-          className={cn("flex cursor-pointer items-start gap-3 rounded-md border border-border p-3", value === model.id && "border-foreground")}
+          className={cn("flex cursor-pointer items-start gap-3 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50", value === model.id && "border-brand bg-brand/5")}
         >
           <input
             type="radio"
@@ -19,7 +19,7 @@ export function ModelPicker({ models, value }: { models: ModelOption[]; value: C
             value={model.id}
             checked={value === model.id}
             onChange={() => update.mutate({ preferredModel: model.id })}
-            className="mt-1"
+            className="mt-1 accent-brand"
           />
           <span className="flex flex-col">
             <span className="text-sm font-medium">{model.label}</span>

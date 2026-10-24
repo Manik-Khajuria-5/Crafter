@@ -16,8 +16,9 @@ export function JoinPage() {
   });
 
   return (
-    <section className="flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm">
+    <section className="relative isolate flex flex-1 items-center justify-center px-4 py-12">
+      <div aria-hidden className="sky absolute inset-0 -z-10" />
+      <Card className="rise w-full max-w-sm rounded-2xl shadow-float">
         <CardHeader>
           <CardTitle>You have a guest pass</CardTitle>
           <CardDescription>Enter the email address you will sign up with.</CardDescription>
