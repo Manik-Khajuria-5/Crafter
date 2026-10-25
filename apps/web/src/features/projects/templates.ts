@@ -2,6 +2,13 @@ export type Template = { id: string; title: string; blurb: string; prompt: strin
 
 export const TEMPLATES: Template[] = [
   {
+    id: "dashboard",
+    title: "SaaS dashboard",
+    blurb: "Revenue, users and recent orders",
+    prompt:
+      "A dashboard for a small SaaS business. It shows revenue, new users and orders for the week, a daily chart I can switch between them, and a list of recent orders I can search. Start with sample data.",
+  },
+  {
     id: "habits",
     title: "Habit tracker",
     blurb: "Daily check-ins, streaks and a weekly view",
@@ -42,5 +49,12 @@ export const TEMPLATES: Template[] = [
     blurb: "A product page with pricing and questions",
     prompt:
       "A landing page for a coffee subscription. It has a headline with a call to action, three benefits, how it works in three steps, two pricing plans, customer quotes, common questions and a newsletter form.",
+  },
+  {
+    id: "store",
+    title: "Micro storefront",
+    blurb: "Products, a cart and a checkout page",
+    prompt:
+      "A storefront for a small ceramics shop. It has a product grid with filters, a page for each product, a cart that stays in the browser and a checkout page that shows an order summary without taking payment.",
   },
 ];

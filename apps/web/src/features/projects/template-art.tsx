@@ -8,6 +8,33 @@ const columns = [
 ];
 
 const ART: Record<string, { ground: string; scene: ReactNode }> = {
+  dashboard: {
+    ground: "#c9d0ff",
+    scene: (
+      <>
+        {[58, 128, 198].map((x) => (
+          <rect key={x} x={x} y="50" width="62" height="26" rx="6" fill="#eef0fb" />
+        ))}
+        <path d="M58 140 92 118 126 128 160 102 194 112 228 88 260 94V170H58z" fill="#e4e7ff" />
+        <path d="M58 140 92 118 126 128 160 102 194 112 228 88 260 94" fill="none" stroke="#5560e6" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+      </>
+    ),
+  },
+  store: {
+    ground: "#ffc9b8",
+    scene: [
+      { x: 58, color: "#d9674a" },
+      { x: 130, color: "#4f8a8b" },
+      { x: 202, color: "#e0a23c" },
+    ].map(({ x, color }) => (
+      <g key={x}>
+        <rect x={x} y="50" width="60" height="72" rx="8" fill="#f5f1ee" />
+        <path d={`M${x + 22} 64h16l-3 10c10 6 10 34-1 38h-8c-11-4-11-32-1-38z`} fill={color} />
+        <rect x={x} y="130" width="42" height="6" rx="3" fill="#4a3b35" />
+        <rect x={x} y="142" width="24" height="6" rx="3" fill="#cdbfb8" />
+      </g>
+    )),
+  },
   habits: {
     ground: "#bfe8cf",
     scene: Array.from({ length: 28 }, (_, index) => (

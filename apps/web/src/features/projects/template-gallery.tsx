@@ -3,11 +3,11 @@ import { TemplateArt } from "./template-art";
 
 export function TemplateGallery({ onPick }: { onPick: (template: Template) => void }) {
   return (
-    <section aria-labelledby="templates-heading" className="flex w-full flex-col gap-5">
-      <h2 id="templates-heading" className="text-2xl font-semibold tracking-tight">
-        Or start from an idea
+    <section id="templates" aria-labelledby="templates-heading" className="flex w-full flex-col gap-5">
+      <h2 id="templates-heading" className="text-3xl font-semibold tracking-tight">
+        Start from a template
       </h2>
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {TEMPLATES.map((template) => (
           <li key={template.id}>
             <button
