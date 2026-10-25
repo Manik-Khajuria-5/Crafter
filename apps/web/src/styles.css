@@ -6,43 +6,43 @@
 
 :root {
   color-scheme: light;
-  --background: #fcfcfc;
+  --background: #fcfcfd;
   --card: #ffffff;
-  --foreground: #18181b;
-  --muted: #f2f2f3;
-  --muted-foreground: #60606a;
-  --primary: #18181b;
+  --foreground: #0f172a;
+  --muted: #f1f3f7;
+  --muted-foreground: #556074;
+  --primary: #0f172a;
   --primary-foreground: #fafafa;
-  --brand: #d63a12;
+  --brand: #d4431f;
   --brand-foreground: #ffffff;
-  --border: #e4e4e7;
-  --ring: #ef7a56;
+  --border: #e3e7ee;
+  --ring: #f58a6b;
   --destructive: #c8202f;
-  --chart: #257de0;
-  --sky-near: #ff7a4d;
-  --sky-mid: #ffb3a1;
-  --sky-far: #a9c8ff;
+  --chart: #5560e6;
+  --sky-near: #ffd0c0;
+  --sky-mid: #ffe3cf;
+  --sky-far: #cdd3ff;
   --radius: 0.75rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0d0d0f;
-  --card: #161619;
-  --foreground: #f5f5f6;
-  --muted: #232327;
-  --muted-foreground: #a3a3ad;
-  --primary: #f2f2f3;
-  --primary-foreground: #18181b;
+  --background: #0b0e17;
+  --card: #131725;
+  --foreground: #f3f5fa;
+  --muted: #1e2333;
+  --muted-foreground: #a2abc0;
+  --primary: #f3f5fa;
+  --primary-foreground: #0f172a;
   --brand: #ff6f43;
   --brand-foreground: #210a02;
-  --border: #2b2b30;
+  --border: #272d40;
   --ring: #ff8a64;
   --destructive: #ff6b70;
-  --chart: #338ced;
-  --sky-near: #d9481c;
-  --sky-mid: #7c2c3d;
-  --sky-far: #1f3a78;
+  --chart: #7d87f5;
+  --sky-near: #5c2418;
+  --sky-mid: #3d2226;
+  --sky-far: #262c6b;
 }
 
 @theme inline {
@@ -64,7 +64,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --shadow-float: 0 1px 2px rgb(0 0 0 / 6%), 0 12px 32px -8px rgb(0 0 0 / 18%);
+  --shadow-float: 0 1px 2px rgb(15 23 42 / 5%), 0 16px 40px -12px rgb(15 23 42 / 18%);
 }
 
 body {
@@ -79,13 +79,26 @@ select {
 
 .sky {
   background:
-    radial-gradient(60% 55% at 50% 100%, var(--sky-near), transparent 100%),
-    radial-gradient(75% 75% at 22% 92%, var(--sky-mid), transparent 100%),
-    radial-gradient(85% 90% at 82% 78%, var(--sky-far), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent, black 60%, black 72%, transparent);
+    radial-gradient(30rem 26rem at calc(50% - 22rem) 52%, var(--sky-near), transparent 100%),
+    radial-gradient(34rem 20rem at calc(50% - 12rem) 78%, var(--sky-mid), transparent 100%),
+    radial-gradient(32rem 28rem at calc(50% + 22rem) 52%, var(--sky-far), transparent 100%);
+}
+
+.rainbow {
+  color: transparent;
+  background: linear-gradient(90deg, #f4573a 5%, #ec8f3c 40%, #b06bb0 68%, #4f5bea 100%);
+  background-clip: text;
+}
+
+[id] {
+  scroll-margin-top: 5rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
   .rise {
     animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }

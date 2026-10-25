@@ -8,7 +8,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        brand: "bg-brand text-brand-foreground shadow-sm hover:bg-brand/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
+        brand: "bg-linear-to-b from-[#ee5c38] to-[#db4a24] font-semibold text-brand-foreground shadow-sm shadow-brand/25 hover:brightness-105 disabled:bg-muted disabled:from-transparent disabled:to-transparent disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
         outline: "border border-border bg-card shadow-xs hover:bg-muted",
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         destructive: "bg-destructive text-white hover:bg-destructive/90 dark:text-black",

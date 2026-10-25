@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { ArrowRight, LogOut } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useIsAdmin } from "@/features/admin/queries";
@@ -9,7 +9,7 @@ import { ThemeToggle } from "./theme-toggle";
 const navLink = ({ isActive }: { isActive: boolean }) => cn(buttonVariants({ variant: "ghost", size: "sm" }), isActive && "text-foreground");
 
 function Account() {
-  const { user, pending, signOut } = useSession();
+  const { user, pending, offline, signOut } = useSession();
   const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   if (pending) return null;
@@ -19,8 +19,15 @@ function Account() {
         <Link to="/sign-in" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Sign in
         </Link>
-        <Link to="/sign-up" className={buttonVariants({ size: "sm" })}>
-          Get started
+        <span className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium whitespace-nowrap max-xl:hidden">
+          <span aria-hidden className={cn("size-1.5 rounded-full", offline ? "bg-amber-500" : "bg-emerald-500")} />
+          {offline ? "Building paused" : "Platform live"}
+        </span>
+        <Link to="/sign-up" className={cn(buttonVariants({ variant: "brand", size: "sm" }), "ml-1")}>
+          <span>
+            Get started<span className="max-sm:hidden"> free</span>
+          </span>
+          <ArrowRight aria-hidden className="max-sm:hidden" />
         </Link>
       </>
     );
