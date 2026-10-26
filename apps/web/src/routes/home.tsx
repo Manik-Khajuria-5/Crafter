@@ -1,12 +1,16 @@
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "@/app/session";
 import { AccessGate, useAccess } from "@/features/access";
-import { HowItWorks, LiveDemo } from "@/features/landing";
+import { HowItWorks, LiveDemo, Pricing } from "@/features/landing";
+import { PopularIdeas } from "@/features/projects/popular-ideas";
 import { PromptBox } from "@/features/projects/prompt-box";
 import { PENDING_PROMPT_KEY, useStartProject } from "@/features/projects/start-project";
 import { TemplateGallery } from "@/features/projects/template-gallery";
 import type { Template } from "@/features/projects/templates";
+
+const FACTS = ["React, TypeScript and Tailwind", "Every version saved", "Publish to the web", "Edit by chatting"];
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -28,46 +32,60 @@ export function HomePage() {
 
   const pickTemplate = (template: Template) => {
     setDraft(template);
-    window.scrollTo({ top: 0 });
+    document.getElementById("build")?.scrollIntoView();
   };
 
   return (
     <div className="flex w-full flex-col">
-      <section className="relative isolate -mt-14 flex min-h-[min(46rem,88dvh)] flex-col items-center justify-center px-4 pt-24 pb-28 text-center">
-        <div aria-hidden className="sky absolute inset-0 -z-10" />
-        <div className="rise flex w-full max-w-2xl flex-col items-center gap-8">
-          <div className="flex flex-col gap-4">
-            <h1 className="text-4xl font-semibold tracking-tighter text-balance sm:text-6xl">What do you want to build?</h1>
-            <p className="text-balance sm:text-lg">
-              Describe a web app. A team of AI agents plans it, writes it and checks it, and you watch it come together in a live preview.
+      <div className="relative">
+        <section id="build" className="relative isolate flex flex-col items-center gap-6 overflow-hidden px-4 pt-14 pb-16 text-center">
+          <div aria-hidden className="sky absolute inset-0 -z-10" />
+          <div className="flex flex-col items-center gap-4">
+            <p className="flex items-center gap-2 rounded-full border border-brand/25 bg-brand/8 px-3.5 py-1 text-sm font-medium text-brand">
+              <Sparkles aria-hidden className="size-4" />
+              AI app builder
+            </p>
+            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.375rem]">
+              Build anything <span className="rainbow">with plain English.</span>
+            </h1>
+            <p className="max-w-xl text-balance text-muted-foreground sm:text-lg">
+              Describe what you want to create. Watch AI agents plan it, write the code and check it, then publish your app.
             </p>
           </div>
-          <AccessGate access={access.data}>
-            <PromptBox
-              key={draft.id}
-              initial={draft.prompt}
-              autoFocus={draft.id !== ""}
-              pending={start.isPending}
-              placeholder="A habit tracker with streaks and a weekly chart…"
-              submitLabel="Build it"
-              onSubmit={submit}
-            />
-          </AccessGate>
-          {start.error ? (
-            <p role="alert" className="rounded-md bg-card px-3 py-2 text-sm text-destructive">
-              {start.error.message}
-            </p>
-          ) : null}
-        </div>
-      </section>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 pt-4 pb-24">
-        <TemplateGallery onPick={pickTemplate} />
-        {visitor ? (
-          <>
+          <div className="flex w-full max-w-3xl flex-col items-center gap-4">
+            <AccessGate access={access.data}>
+              <PromptBox
+                key={draft.id}
+                initial={draft.prompt}
+                autoFocus={draft.id !== ""}
+                visitor={visitor}
+                pending={start.isPending}
+                placeholder="Build a sales dashboard with a chart and recent orders…"
+                submitLabel="Build app"
+                onSubmit={submit}
+              />
+            </AccessGate>
+            {start.error ? (
+              <p role="alert" className="rounded-md bg-card px-3 py-2 text-sm text-destructive">
+                {start.error.message}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex w-full max-w-4xl flex-col gap-9">
+            <PopularIdeas onPick={pickTemplate} />
             <LiveDemo />
-            <HowItWorks />
-          </>
-        ) : null}
+          </div>
+        </section>
+        <ul aria-label="What you get" className="sticky bottom-0 z-10 flex flex-wrap justify-center gap-x-8 gap-y-1 border-y border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground backdrop-blur-md max-sm:static">
+          {FACTS.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 py-24">
+        <TemplateGallery onPick={pickTemplate} />
+        <HowItWorks />
+        <Pricing />
       </div>
     </div>
   );

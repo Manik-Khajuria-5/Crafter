@@ -12,7 +12,7 @@ test("a prompt becomes a project with a streamed build and preview", async ({ pa
   const backend = await fakeBackend(page);
   await page.goto("/");
   await page.getByLabel("Prompt").fill("A counter app with a reset button");
-  await page.getByRole("button", { name: "Build it" }).click();
+  await page.getByRole("button", { name: "Build app" }).click();
 
   await expect(page).toHaveURL(/\/projects\/p1$/);
   expect(backend.projects[0]?.name).toBe("A counter app with a reset");
@@ -37,7 +37,7 @@ test("a vague prompt asks questions before it builds", async ({ page }) => {
   backend.asks = true;
   await page.goto("/");
   await page.getByLabel("Prompt").fill("A planner");
-  await page.getByRole("button", { name: "Build it" }).click();
+  await page.getByRole("button", { name: "Build app" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Clarifying questions" });
   await expect(dialog).toBeVisible();
@@ -59,7 +59,7 @@ test("a big prompt lets the user pick a design and watch the team", async ({ pag
   await page.goto("/");
   await page.getByRole("button", { name: /Small CRM/ }).click();
   await expect(page.getByLabel("Prompt")).toHaveValue(/small CRM/);
-  await page.getByRole("button", { name: "Build it" }).click();
+  await page.getByRole("button", { name: "Build app" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Design mockups" });
   await expect(page.frameLocator('iframe[title="Mockup: Quiet ledger"]').getByRole("heading", { name: "Ledger CRM" })).toBeVisible();

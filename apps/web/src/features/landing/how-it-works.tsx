@@ -18,8 +18,8 @@ const PARTS = [
 export function HowItWorks() {
   return (
     <>
-      <section aria-labelledby="how-heading" className="flex flex-col gap-8">
-        <h2 id="how-heading" className="text-2xl font-semibold tracking-tight">
+      <section id="agents" aria-labelledby="how-heading" className="flex flex-col gap-8">
+        <h2 id="how-heading" className="text-3xl font-semibold tracking-tight">
           What happens after you press Build
         </h2>
         <ol className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
@@ -35,7 +35,7 @@ export function HowItWorks() {
         </ol>
       </section>
       <section aria-labelledby="where-heading" className="grid gap-8 rounded-2xl bg-muted p-6 sm:p-10 lg:grid-cols-[1fr_2fr]">
-        <h2 id="where-heading" className="text-2xl font-semibold tracking-tight">
+        <h2 id="where-heading" className="text-3xl font-semibold tracking-tight">
           Where it runs
         </h2>
         <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">

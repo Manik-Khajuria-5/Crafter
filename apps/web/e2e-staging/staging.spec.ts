@@ -19,7 +19,7 @@ async function signIn(page: Page): Promise<void> {
 
 test("the public pages load", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "What do you want to build?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Build anything with plain English." })).toBeVisible();
   await expect(page.getByRole("figure", { name: "Sample build" })).toBeVisible();
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
@@ -45,7 +45,7 @@ test("a prompt becomes a running app", async ({ page }) => {
   await signIn(page);
   await page.goto("/");
   await page.getByLabel("Prompt").fill('Make a page with only the heading "Staging works" and a button that counts its clicks. Keep it to one file and ask no questions.');
-  await page.getByRole("button", { name: "Build it" }).click();
+  await page.getByRole("button", { name: "Build app" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectId = page.url().split("/").at(-1)!;
   try {
