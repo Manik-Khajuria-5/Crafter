@@ -1,16 +1,16 @@
 import { envelope, type AgentEvent, type AgentRole } from "@crafter/shared/client";
 import { feedReducer, initialFeed, type RunFeed } from "@/features/run/events-reducer";
 
-export const DEMO_PROMPT = "A habit tracker with streaks";
+export const DEMO_PROMPT = "A sales dashboard for my shop";
 const RUN_ID = "demo";
 
 type Task = { key: string; title: string; role: AgentRole; path: string; dependsOn: string[] };
 
 const TASKS: Task[] = [
-  { key: "data", title: "Habit data", role: "coder", path: "src/lib/habits.ts", dependsOn: [] },
-  { key: "theme", title: "Look and feel", role: "uiExpert", path: "src/index.css", dependsOn: [] },
-  { key: "list", title: "Habit list", role: "coder", path: "src/components/HabitList.tsx", dependsOn: ["data", "theme"] },
-  { key: "streaks", title: "Streak counter", role: "coder", path: "src/components/Streak.tsx", dependsOn: ["data"] },
+  { key: "theme", title: "Layout and theme", role: "uiExpert", path: "src/index.css", dependsOn: [] },
+  { key: "data", title: "Sample data", role: "coder", path: "src/lib/metrics.ts", dependsOn: [] },
+  { key: "chart", title: "Daily chart", role: "coder", path: "src/components/DailyChart.tsx", dependsOn: ["data", "theme"] },
+  { key: "orders", title: "Order list", role: "coder", path: "src/components/Orders.tsx", dependsOn: ["data"] },
 ];
 
 const start = ({ key, role, title, path }: Task): AgentEvent[] => [
@@ -24,18 +24,18 @@ const finish = ({ key, role, title }: Task): AgentEvent[] => [
   { type: "todo_updated", key, status: "DONE" },
 ];
 
-const [data, theme, list, streaks] = TASKS as [Task, Task, Task, Task];
+const [theme, data, chart, orders] = TASKS as [Task, Task, Task, Task];
 
 const BEATS: AgentEvent[][] = [
   [{ type: "run_started", prompt: DEMO_PROMPT }],
   [{ type: "todo_planned", todos: TASKS.map(({ key, title, role, dependsOn }) => ({ key, title, role, dependsOn, detail: title, files: [] })) }],
   [...start(data), ...start(theme)],
   finish(theme),
-  [...finish(data), ...start(list), ...start(streaks)],
-  finish(list),
-  finish(streaks),
+  [...finish(data), ...start(chart), ...start(orders)],
+  finish(chart),
+  finish(orders),
   [{ type: "tool_call", callId: "types", name: "run_command", input: { command: "npx tsc --noEmit" } }],
-  [{ type: "run_completed", summary: "Your habit tracker is ready." }],
+  [{ type: "run_completed", summary: "Your dashboard is ready." }],
 ];
 
 function playBeats(): RunFeed[] {

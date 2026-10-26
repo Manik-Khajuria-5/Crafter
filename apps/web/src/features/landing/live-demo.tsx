@@ -1,11 +1,9 @@
-import { RotateCcw } from "lucide-react";
+import { MessageCircle, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { statusLine } from "@/features/feed/describe";
-import { PipelineStrip, planOf } from "@/features/plan";
-import { ROLE_LABELS, STATUS_LABELS } from "@/features/plan/plan";
-import { cn } from "@/lib/cn";
-import { HabitApp } from "./habit-app";
+import { planOf } from "@/features/plan";
+import { AgentList } from "./agent-list";
+import { DashboardApp } from "./dashboard-app";
 import { DEMO_FRAMES, DEMO_PROMPT } from "./script";
 
 const LAST = DEMO_FRAMES.length - 1;
@@ -13,6 +11,7 @@ const prefersStill = () => window.matchMedia?.("(prefers-reduced-motion: reduce)
 
 export function LiveDemo({ beatMs = 1_600 }: { beatMs?: number }) {
   const [beat, setBeat] = useState(() => (prefersStill() ? LAST : 0));
+  const [dark, setDark] = useState(false);
 
   useEffect(() => {
     if (beat >= LAST) return;
@@ -23,36 +22,41 @@ export function LiveDemo({ beatMs = 1_600 }: { beatMs?: number }) {
   const feed = DEMO_FRAMES[beat]!;
   const items = planOf(feed);
   const isDone = (key: string) => items.some((item) => item.key === key && item.status === "DONE");
+  const replay = () => {
+    setDark(false);
+    setBeat(0);
+  };
 
   return (
-    <figure aria-label="Sample build" className="flex w-full flex-col gap-5">
-      <h2 className="text-2xl font-semibold tracking-tight">Watch a build from prompt to app</h2>
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-float">
-        <div className="min-h-9">
-          <PipelineStrip feed={feed} />
-        </div>
-        <div className="grid sm:grid-cols-[2fr_3fr]">
-          <div className="flex min-h-96 flex-col gap-5 border-b border-border p-5 text-sm sm:border-r sm:border-b-0">
-            <p className="self-end rounded-2xl rounded-br-md bg-muted px-4 py-2.5">{DEMO_PROMPT}</p>
-            <ul className="flex flex-col gap-3">
-              {items.map(({ key, title, role, status }) => (
-                <li key={key} className={cn("flex flex-wrap justify-between gap-x-3", status === "PENDING" && "text-muted-foreground")}>
-                  <span>{title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {ROLE_LABELS[role]}, {STATUS_LABELS[status].toLowerCase()}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-auto text-muted-foreground">{statusLine(feed)}</p>
+    <figure id="showcase" aria-label="Sample build" className="flex w-full flex-col gap-2 text-left">
+      <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-float md:grid-cols-[2fr_3fr]">
+        <section className="flex flex-col border-border max-md:border-b md:border-r">
+          <h2 className="border-b border-border px-4 py-2.5 text-sm font-medium">AI agents</h2>
+          <div className="flex min-h-80 flex-col gap-5 p-4">
+            <p className="self-start rounded-2xl rounded-bl-md bg-muted px-3.5 py-2 text-sm">{DEMO_PROMPT}</p>
+            <AgentList feed={feed} />
           </div>
-          <HabitApp styled={isDone("theme")} list={isDone("list")} streaks={isDone("streaks")} />
-        </div>
+        </section>
+        <section className="flex min-w-0 flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-sm">
+            <h2 className="font-medium">Live app preview</h2>
+            <span className="text-xs text-muted-foreground">Sample data</span>
+          </div>
+          <div className="relative flex-1 bg-muted/60 p-3 pb-16">
+            <DashboardApp styled={isDone("theme")} chart={isDone("chart")} orders={isDone("orders")} dark={dark} />
+            {beat === LAST ? (
+              <Button variant="outline" size="sm" className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full shadow-float" onClick={() => setDark((on) => !on)}>
+                <MessageCircle aria-hidden className="text-chart" />
+                {dark ? "Ask: make it light" : "Ask: make it dark"}
+              </Button>
+            ) : null}
+          </div>
+        </section>
       </div>
-      <figcaption className="flex min-h-8 items-center justify-between gap-4 text-sm text-muted-foreground">
-        A shortened replay of a sample build. The finished app works, so try it.
+      <figcaption className="flex min-h-8 items-center justify-between gap-4 px-1 text-xs text-muted-foreground">
+        A shortened replay of a sample build. Click the numbers to try the app.
         {beat === LAST ? (
-          <Button variant="ghost" size="sm" onClick={() => setBeat(0)}>
+          <Button variant="ghost" size="sm" onClick={replay}>
             <RotateCcw aria-hidden />
             Replay
           </Button>
