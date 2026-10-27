@@ -84,6 +84,12 @@ select {
     radial-gradient(32rem 28rem at calc(50% + 22rem) 52%, var(--sky-far), transparent 100%);
 }
 
+.glow {
+  background:
+    radial-gradient(36rem 16rem at 12% 0%, var(--sky-near), transparent 100%),
+    radial-gradient(40rem 18rem at 88% 0%, var(--sky-far), transparent 100%);
+}
+
 .rainbow {
   color: transparent;
   background: linear-gradient(90deg, #f4573a 5%, #ec8f3c 40%, #b06bb0 68%, #4f5bea 100%);

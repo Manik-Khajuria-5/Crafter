@@ -40,7 +40,7 @@ export function DesignPicker({ runId, variants, sending, error, onPick }: Design
             onClick={() => setChosen(id)}
             className={cn(
               "rounded-full border border-border px-3 py-1 text-sm hover:bg-muted",
-              id === current.id && "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+              id === current.id && "border-brand bg-brand/10 font-medium text-brand hover:bg-brand/15",
             )}
           >
             {title}
@@ -59,7 +59,7 @@ export function DesignPicker({ runId, variants, sending, error, onPick }: Design
         <Button variant="ghost" disabled={sending} onClick={() => onPick()}>
           Let Crafter decide
         </Button>
-        <Button disabled={sending} onClick={() => onPick(current.id)}>
+        <Button variant="brand" disabled={sending} onClick={() => onPick(current.id)}>
           {sending ? "Sending…" : "Use this design"}
         </Button>
       </div>

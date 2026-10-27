@@ -13,11 +13,11 @@ function AccessList({ title, field, pending, onAdd, children }: ListProps) {
     form.reset();
   };
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-xs">
       <h2 className="font-medium">{title}</h2>
       <form onSubmit={add} className="flex gap-2">
         <Input name="value" type={field.type} aria-label={field.label} placeholder={field.label} maxLength={80} required />
-        <Button type="submit" disabled={pending}>Add</Button>
+        <Button type="submit" variant="brand" disabled={pending}>Add</Button>
       </form>
       <ul className="flex flex-col divide-y divide-border text-sm">{children}</ul>
     </section>

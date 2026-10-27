@@ -45,7 +45,7 @@ export function KeyForm({ state, pending, error, onSave, onRemove }: KeyFormProp
           {error}
         </p>
       ) : null}
-      <Button type="submit" className="self-start" disabled={pending || !looksLikeKey(apiKey)}>
+      <Button type="submit" variant="brand" className="self-start" disabled={pending || !looksLikeKey(apiKey)}>
         {pending ? "Checking…" : "Save key"}
       </Button>
     </form>

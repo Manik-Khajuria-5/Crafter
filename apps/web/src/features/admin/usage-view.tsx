@@ -19,9 +19,9 @@ export function UsageView({ report }: { report: UsageReport }) {
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-border p-3">
+          <div key={label} className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-xl font-semibold">{value}</dd>
+            <dd className="mt-1 text-2xl font-semibold tracking-tight">{value}</dd>
           </div>
         ))}
       </dl>
@@ -29,7 +29,8 @@ export function UsageView({ report }: { report: UsageReport }) {
         <DayChart title="Runs per day" values={daily.map(({ day, runs: value }) => ({ day, value }))} format={whole} />
         <DayChart title="Model cost per day" values={daily.map(({ day, costUsd: value }) => ({ day, value }))} format={dollars} />
       </div>
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card p-5 shadow-xs">
+        <table className="w-full text-sm">
         <caption className="pb-2 text-left font-medium">Most active users</caption>
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
@@ -39,7 +40,7 @@ export function UsageView({ report }: { report: UsageReport }) {
         <tbody>
           {topUsers.map((user) => (
             <tr key={user.id} className="border-t border-border tabular-nums">
-              <td className="py-1.5">{user.email}</td>
+              <td className="py-2.5">{user.email}</td>
               <td>{user.tier ?? "none"}</td>
               <td>{whole(user.stepsUsed)}</td>
               <td>{whole(user.runs)}</td>
@@ -47,7 +48,8 @@ export function UsageView({ report }: { report: UsageReport }) {
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 }

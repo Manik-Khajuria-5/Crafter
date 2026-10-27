@@ -9,7 +9,7 @@ export function Shell() {
   useHashScroll();
   if (inBuilder) {
     return (
-      <main className="flex h-dvh flex-col">
+      <main className="glow flex h-dvh flex-col">
         <Outlet />
       </main>
     );

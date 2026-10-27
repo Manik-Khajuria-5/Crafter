@@ -30,7 +30,7 @@ function QuestionField({ question, value, onChange }: FieldProps) {
               onClick={() => onChange(value === option ? "" : option)}
               className={cn(
                 "rounded-full border border-border px-3 py-1 text-sm hover:bg-muted",
-                value === option && "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+                value === option && "border-brand bg-brand/10 font-medium text-brand hover:bg-brand/15",
               )}
             >
               {option}
@@ -84,7 +84,7 @@ export function QuestionsForm({ title, hint, questions, sending, error, onSubmit
         <Button variant="ghost" disabled={sending} onClick={() => onSubmit([])}>
           Skip
         </Button>
-        <Button type="submit" disabled={sending || answers.length === 0}>
+        <Button type="submit" variant="brand" disabled={sending || answers.length === 0}>
           {sending ? "Sending…" : "Continue"}
         </Button>
       </div>

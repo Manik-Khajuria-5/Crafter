@@ -25,7 +25,7 @@ export function ProfileForm({ profile }: { profile: Settings["profile"] }) {
         <Label htmlFor="settings-email">Email</Label>
         <Input id="settings-email" value={profile.email} disabled readOnly />
       </div>
-      <Button type="submit" className="self-start" disabled={!changed || update.isPending}>
+      <Button type="submit" variant="brand" className="self-start" disabled={!changed || update.isPending}>
         {update.isPending ? "Saving…" : "Save profile"}
       </Button>
     </form>

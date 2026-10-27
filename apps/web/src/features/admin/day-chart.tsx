@@ -12,7 +12,7 @@ export function DayChart({ title, values, format }: DayChartProps) {
   const shown = values.find(({ day }) => day === active);
 
   return (
-    <figure className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <figure className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-xs">
       <figcaption className="flex items-baseline justify-between gap-2 text-sm">
         <span className="font-medium">{title}</span>
         <span role="status" className="text-muted-foreground">

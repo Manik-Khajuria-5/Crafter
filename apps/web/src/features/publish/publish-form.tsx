@@ -59,7 +59,7 @@ export function PublishForm({ state, building, sending, error, onPublish, onUnpu
         ) : (
           <span />
         )}
-        <Button type="submit" disabled={busy || building || Boolean(problem)}>
+        <Button type="submit" variant="brand" disabled={busy || building || Boolean(problem)}>
           {phase.pending ? "Working…" : publication?.url ? "Publish changes" : "Publish"}
         </Button>
       </div>

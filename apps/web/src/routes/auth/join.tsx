@@ -37,7 +37,7 @@ export function JoinPage() {
                 {join.error.message}. <Link to="/sign-in" className="underline">Sign in</Link>
               </p>
             ) : null}
-            <Button type="submit" disabled={join.isPending || token === ""}>
+            <Button type="submit" variant="brand" disabled={join.isPending || token === ""}>
               {join.isPending ? "Checking…" : "Continue"}
             </Button>
           </form>
