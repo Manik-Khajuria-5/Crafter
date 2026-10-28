@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "@/app/session";
 import { AccessGate, useAccess } from "@/features/access";
@@ -20,13 +20,14 @@ export function HomePage() {
   const start = useStartProject();
   const [draft, setDraft] = useState({ id: "", prompt: sessionStorage.getItem(PENDING_PROMPT_KEY) ?? "" });
 
+  useEffect(() => sessionStorage.removeItem(PENDING_PROMPT_KEY), []);
+
   const submit = (prompt: string) => {
     if (!user) {
       sessionStorage.setItem(PENDING_PROMPT_KEY, prompt);
       navigate("/sign-in?next=/");
       return;
     }
-    sessionStorage.removeItem(PENDING_PROMPT_KEY);
     start.mutate(prompt, { onSuccess: ({ project }) => navigate(`/projects/${project.id}`) });
   };
 

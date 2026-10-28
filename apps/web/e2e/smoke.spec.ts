@@ -8,6 +8,18 @@ test("signed out visitors are sent to sign in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
+test("a prompt written before signing in comes back once", async ({ page }) => {
+  await fakeBackend(page, false);
+  await page.goto("/");
+  await page.getByLabel("Prompt").fill("A reading list");
+  await page.getByRole("button", { name: "Build app" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.goto("/");
+  await expect(page.getByLabel("Prompt")).toHaveValue("A reading list");
+  await page.reload();
+  await expect(page.getByLabel("Prompt")).toHaveValue("");
+});
+
 test("a prompt becomes a project with a streamed build and preview", async ({ page }) => {
   const backend = await fakeBackend(page);
   await page.goto("/");
