@@ -70,6 +70,7 @@ test("a big prompt lets the user pick a design and watch the team", async ({ pag
   backend.complex = true;
   await page.goto("/");
   await page.getByRole("button", { name: /Small CRM/ }).click();
+  await page.getByRole("button", { name: "Use this template" }).click();
   await expect(page.getByLabel("Prompt")).toHaveValue(/small CRM/);
   await page.getByRole("button", { name: "Build app" }).click();
 

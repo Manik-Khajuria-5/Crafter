@@ -20,7 +20,7 @@ export function Shell() {
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 justify-between px-4">
           <div className="flex flex-1 items-center gap-2">
             <Logo />
-            <span className="rounded-full border border-brand/25 bg-brand/8 px-2 py-0.5 text-xs font-medium text-brand">Beta</span>
+            <span className="rounded-full border border-brand/25 bg-brand/8 px-2 py-0.5 text-xs font-medium text-brand max-sm:hidden">Beta</span>
           </div>
           <SiteNav />
           <div className="flex flex-1 justify-end">
