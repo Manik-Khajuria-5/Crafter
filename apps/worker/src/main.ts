@@ -7,7 +7,7 @@ import { commonEnv, createLogger, loadEnv, withLogContext } from "@crafter/share
 import { storageEnvShape, storageFromEnv } from "@crafter/storage";
 import { z } from "zod";
 import { createEventSink } from "./event-sink";
-import { holdProjectLock } from "./lock";
+import { PROJECT_BUSY, claimProjectLock } from "./lock";
 import { startMaintenance } from "./maintenance";
 import { createOwnerModels } from "./models";
 import { processRun } from "./process-run";
@@ -86,7 +86,11 @@ const { shutdown, active } = createRunWorker({
   graceMs: env.WORKER_SHUTDOWN_GRACE_MS,
   logger,
   handle: (job, signal) => withLogContext({ runId: job.runId, projectId: job.projectId }, async () => {
-    const held = holdProjectLock(lock, job.projectId, job.runId, logger);
+    const held = await claimProjectLock(lock, job.projectId, job.runId, logger);
+    if (!held) {
+      await sinkFor(job.runId)({ type: "run_failed", error: PROJECT_BUSY });
+      return;
+    }
     const abort = new AbortController();
     signal.addEventListener("abort", () => abort.abort(signal.reason), { once: true });
     const unwatch = await control.onStop(job.runId, () => abort.abort());

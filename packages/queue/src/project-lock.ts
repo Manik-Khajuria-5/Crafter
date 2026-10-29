@@ -2,6 +2,7 @@ import type { Redis } from "ioredis";
 
 export interface ProjectLock {
   acquire(projectId: string, runId: string): Promise<boolean>;
+  claim(projectId: string, runId: string): Promise<boolean>;
   refresh(projectId: string, runId: string): Promise<boolean>;
   release(projectId: string, runId: string): Promise<void>;
   holder(projectId: string): Promise<string | null>;
@@ -12,6 +13,7 @@ export const PROJECT_LOCK_TTL_MS = 5 * 60 * 1000;
 export const projectLockKey = (projectId: string) => `lock:project:${projectId}`;
 
 const RELEASE = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end`;
+const CLAIM = `local held = redis.call("get", KEYS[1]) if held == false or held == ARGV[1] then redis.call("set", KEYS[1], ARGV[1], "PX", ARGV[2]) return 1 else return 0 end`;
 const REFRESH = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("pexpire", KEYS[1], ARGV[2]) else return 0 end`;
 
 export class RedisProjectLock implements ProjectLock {
@@ -22,6 +24,10 @@ export class RedisProjectLock implements ProjectLock {
 
   async acquire(projectId: string, runId: string): Promise<boolean> {
     return (await this.redis.set(projectLockKey(projectId), runId, "PX", this.ttlMs, "NX")) === "OK";
+  }
+
+  async claim(projectId: string, runId: string): Promise<boolean> {
+    return (await this.redis.eval(CLAIM, 1, projectLockKey(projectId), runId, String(this.ttlMs))) === 1;
   }
 
   async refresh(projectId: string, runId: string): Promise<boolean> {
@@ -53,6 +59,13 @@ export class MemoryProjectLock implements ProjectLock {
 
   async acquire(projectId: string, runId: string): Promise<boolean> {
     if (this.current(projectId)) return false;
+    this.holders.set(projectId, { runId, expiresAt: this.now() + this.ttlMs });
+    return true;
+  }
+
+  async claim(projectId: string, runId: string): Promise<boolean> {
+    const held = this.current(projectId);
+    if (held && held.runId !== runId) return false;
     this.holders.set(projectId, { runId, expiresAt: this.now() + this.ttlMs });
     return true;
   }

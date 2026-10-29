@@ -31,4 +31,17 @@ describe("MemoryProjectLock", () => {
     now = 2_000;
     expect(await lock.acquire("p1", "r2")).toBe(true);
   });
+
+  test("claim keeps or takes back a lock for the same run but never steals one", async () => {
+    let now = 0;
+    const lock = new MemoryProjectLock(1_000, () => now);
+    await lock.acquire("p1", "r1");
+    expect(await lock.claim("p1", "r2")).toBe(false);
+    expect(await lock.claim("p1", "r1")).toBe(true);
+    now = 2_500;
+    expect(await lock.holder("p1")).toBeNull();
+    expect(await lock.claim("p1", "r1")).toBe(true);
+    expect(await lock.holder("p1")).toBe("r1");
+    expect(await lock.acquire("p1", "r2")).toBe(false);
+  });
 });
