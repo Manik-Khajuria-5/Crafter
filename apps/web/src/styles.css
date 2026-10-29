@@ -105,8 +105,22 @@ select {
     scroll-behavior: smooth;
   }
 
+  .countdown {
+    animation: countdown 4.5s linear forwards;
+  }
+
   .rise {
     animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
+.countdown {
+  transform: translateX(-100%);
+}
+
+@keyframes countdown {
+  to {
+    transform: translateX(0);
   }
 }
 
