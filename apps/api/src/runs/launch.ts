@@ -25,6 +25,7 @@ export function createRunLauncher({ runs, queue, lock, announce, logger }: Launc
       throw error;
     }
     try {
+      await announce(runId, { type: "run_queued" });
       await queue.enqueue({ ...request, runId });
     } catch (error) {
       logger.error({ err: error, runId }, "failed to enqueue run");

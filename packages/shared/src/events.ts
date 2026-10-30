@@ -30,6 +30,7 @@ const event = <Type extends string, Shape extends z.ZodRawShape>(type: Type, sha
   z.object({ type: z.literal(type), task: z.string().optional(), ...shape });
 
 export const agentEventSchema = z.discriminatedUnion("type", [
+  event("run_queued", {}),
   event("run_started", { prompt: z.string() }),
   event("run_resumed", { answers: z.array(answerSchema).optional(), designId: z.string().optional() }),
   event("assistant_delta", { text: z.string() }),

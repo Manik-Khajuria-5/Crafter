@@ -29,12 +29,12 @@ test("answers resume the same run and reach the stream", async () => {
     projectId,
     prompt: "a shop",
     kind: "continue",
-    turn: 2,
+    turn: 3,
   });
   expect(await status()).toBe("IN_PROGRESS");
   expect(await harness.lock.holder(projectId)).toBe(runId);
   const stream = await harness.app.handle(new Request(`http://api.test/runs/${runId}/events`, { headers: { authorization: "Bearer alice" } }));
-  expect((await readMessages(stream, 2)).at(-1)!.message.event).toEqual({
+  expect((await readMessages(stream, 3)).at(-1)!.message.event).toEqual({
     type: "run_resumed",
     answers: [{ questionId: "q1", question: "What do you sell?", answer: "Books" }],
   });

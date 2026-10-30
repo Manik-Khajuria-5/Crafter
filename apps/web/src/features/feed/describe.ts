@@ -59,6 +59,8 @@ const WAITING: Partial<Record<RunStatus, string>> = {
 
 function describeMoment(event: AgentEvent | undefined): string | null {
   switch (event?.type) {
+    case "run_queued":
+      return "Waiting for a worker…";
     case "build_error":
       return "Fixing build errors…";
     case "round_completed":

@@ -41,6 +41,8 @@ describe("statusLine", () => {
     expect(statusLine(feedOf([], { connection: "reconnecting" }))).toBe("Reconnecting…");
     expect(statusLine(feedOf([{ type: "build_error", message: "boom" }]))).toBe("Fixing build errors…");
     expect(statusLine(feedOf([]))).toBe("Thinking…");
+    expect(statusLine(feedOf([{ type: "run_queued" }]))).toBe("Waiting for a worker…");
+    expect(statusLine(feedOf([{ type: "run_queued" }, { type: "run_started", prompt: "go" }]))).toBe("Thinking…");
     expect(statusLine(initialFeed())).toBeNull();
   });
 });

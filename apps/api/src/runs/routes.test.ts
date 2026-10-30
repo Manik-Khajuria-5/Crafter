@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { messages, runs } from "@crafter/db";
+import { events, messages, runs } from "@crafter/db";
 import { eq } from "drizzle-orm";
 import { createHarness, type Harness } from "../testing/harness";
 
@@ -20,6 +20,7 @@ describe("runs routes", () => {
     const run = created.body.run;
     expect(run).toMatchObject({ projectId, prompt: "build a todo app", status: "IN_PROGRESS" });
     expect(harness.queue.jobs).toEqual([{ runId: run.id, projectId, prompt: "build a todo app", kind: "start" }]);
+    expect(await harness.db.select({ seq: events.seq, type: events.type }).from(events)).toEqual([{ seq: 1, type: "run_queued" }]);
     expect(await harness.db.select().from(messages)).toEqual([expect.objectContaining({ runId: run.id, role: "user", content: "build a todo app" })]);
     expect((await harness.call("alice", "GET", `/runs/${run.id}`)).body.run.id).toBe(run.id);
     expect((await harness.call("alice", "GET", `/projects/${projectId}/runs`)).body.runs).toHaveLength(1);

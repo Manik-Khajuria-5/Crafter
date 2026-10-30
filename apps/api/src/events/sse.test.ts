@@ -12,6 +12,7 @@ beforeEach(async () => {
   harness = await createHarness();
   const project = (await harness.call("alice", "POST", "/projects", { name: "P" })).body.project;
   runId = (await harness.call("alice", "POST", `/projects/${project.id}/runs`, { prompt: "go" })).body.run.id;
+  await harness.db.delete(events).where(eq(events.runId, runId));
 });
 
 afterEach(() => harness.close());

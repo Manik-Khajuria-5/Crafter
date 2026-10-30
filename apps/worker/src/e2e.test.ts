@@ -55,6 +55,7 @@ test("a prompt flows from the api through the worker and back over sse", async (
   const persisted = received.filter((entry) => entry.id !== undefined);
   expect(persisted.map((entry) => entry.id)).toEqual(persisted.map((_, index) => index + 1));
   expect(persisted.map((entry) => entry.message.event.type)).toEqual([
+    "run_queued",
     "run_started",
     "usage",
     "usage",
